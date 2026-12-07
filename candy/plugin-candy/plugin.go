@@ -38,7 +38,8 @@ func NewProvider() pb.ProviderServer { return &provider{} }
 // self-contained CUE schema (schema/candy.cue, embedded via schemaFS) documenting its command +
 // subcommand surface, served over Describe. There is NO schema-less plugin.
 func NewMeta() pb.PluginMetaServer {
-	return sdk.NewMeta([]sdk.ProvidedCapability{{Class: "command", Word: "candy"}},
+	return sdk.NewMeta(
+		[]sdk.ProvidedCapability{{Class: "command", Word: "candy"}},
 		schemaFS)
 }
 
