@@ -3,6 +3,8 @@ package candy
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -109,5 +111,16 @@ func TestAddFormatVerbs_DerivedFromOneSource(t *testing.T) {
 	if err := runCandyCLI([]string{"add-nope", "foo", "pkg"}); err == nil ||
 		!strings.Contains(err.Error(), "unknown candy subcommand") {
 		t.Errorf("an unmapped add-<fmt> must be rejected, got %v", err)
+	}
+	// The exact set: the derivation above cannot tell a re-added row from the
+	// shipped one, so the map's words are pinned; a row for a format no
+	// vocabulary carries turns this red.
+	var got []string
+	for section := range sectionDistroPath {
+		got = append(got, section)
+	}
+	sort.Strings(got)
+	if want := []string{"aur", "deb", "pac", "rpm"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("sectionDistroPath = %v, want exactly %v", got, want)
 	}
 }
