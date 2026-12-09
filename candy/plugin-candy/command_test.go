@@ -3,6 +3,9 @@ package candy
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -110,40 +113,41 @@ func TestAddFormatVerbs_DerivedFromOneSource(t *testing.T) {
 		!strings.Contains(err.Error(), "unknown candy subcommand") {
 		t.Errorf("an unmapped add-<fmt> must be rejected, got %v", err)
 	}
+	// The exact set: the derivation above cannot tell a re-added row from the
+	// shipped one, so the map's words are pinned; a row for a format no
+	// vocabulary carries turns this red.
+	var got []string
+	for section := range sectionDistroPath {
+		got = append(got, section)
+	}
+	sort.Strings(got)
+	if want := []string{"aur", "deb", "pac", "rpm"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("sectionDistroPath = %v, want exactly %v", got, want)
+	}
 }
 
-// TestAppendCandyPackages_Apk pins the alpine target: add-apk writes to
-// distro.alpine.package, the section the embedded alpine distro vocabulary reads.
-func TestAppendCandyPackages_Apk(t *testing.T) {
-	dir := t.TempDir()
-	candyDir := filepath.Join(dir, kit.DefaultCandyDir, "foo")
-	if err := os.MkdirAll(candyDir, 0o755); err != nil {
-		t.Fatal(err)
+// TestSchemaSubcommandsMirrorTheDispatch pins the schema's documented `subcommands`
+// list against the dispatch: the CUE file names the words, `sectionDistroPath` serves
+// them, and a word added to one side alone turns this red.
+func TestSchemaSubcommandsMirrorTheDispatch(t *testing.T) {
+	b, err := os.ReadFile("schema/candy.cue")
+	if err != nil {
+		t.Fatalf("read schema/candy.cue: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(candyDir, spec.UnifiedFileName),
-		[]byte("foo:\n    candy:\n        version: 2026.001.0001\n"), 0o644); err != nil {
-		t.Fatal(err)
+	m := regexp.MustCompile(`(?m)^\s*subcommands:\s*\[([^\]]*)\]`).FindSubmatch(b)
+	if m == nil {
+		t.Fatal("schema/candy.cue carries no subcommands list")
 	}
-	t.Chdir(dir)
-
-	if err := appendCandyPackages("foo", "apk", []string{"sudo"}); err != nil {
-		t.Fatalf("appendCandyPackages(apk): %v", err)
+	var got []string
+	for _, w := range strings.Split(string(m[1]), ",") {
+		if w = strings.Trim(strings.TrimSpace(w), `"`); w != "" {
+			got = append(got, w)
+		}
 	}
-	data, _ := os.ReadFile(filepath.Join(candyDir, spec.UnifiedFileName))
-	var root map[string]any
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		t.Fatalf("re-parse: %v\n%s", err, data)
-	}
-	candy := root["foo"].(map[string]any)["candy"].(map[string]any)
-	distro, ok := candy["distro"].(map[string]any)
-	if !ok {
-		t.Fatalf("candy.distro missing\n%s", data)
-	}
-	alpine, ok := distro["alpine"].(map[string]any)
-	if !ok {
-		t.Fatalf("candy.distro.alpine missing (add-apk → distro.alpine)\n%s", data)
-	}
-	if pkgs := alpine["package"].([]any); len(pkgs) != 1 || pkgs[0] != "sudo" {
-		t.Fatalf("want distro.alpine.package=[sudo], got %v", pkgs)
+	sort.Strings(got)
+	want := append([]string{"set"}, addFormatWords()...)
+	sort.Strings(want)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("schema subcommands = %v, want exactly %v (the dispatch's words)", got, want)
 	}
 }

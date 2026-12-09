@@ -12,7 +12,7 @@ produce a malformed manifest.
 
 | Capability | Surface |
 |---|---|
-| `command:candy` | the `charly candy` CLI — `set` + `add-<fmt>` (`add-rpm`, `add-deb`, `add-pac`, `add-aur`, `add-apk`) |
+| `command:candy` | the `charly candy` CLI — `set` + `add-<fmt>` (`add-rpm`, `add-deb`, `add-pac`, `add-aur`) |
 
 ## The command
 
