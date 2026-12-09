@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -122,5 +123,31 @@ func TestAddFormatVerbs_DerivedFromOneSource(t *testing.T) {
 	sort.Strings(got)
 	if want := []string{"aur", "deb", "pac", "rpm"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("sectionDistroPath = %v, want exactly %v", got, want)
+	}
+}
+
+// TestSchemaSubcommandsMirrorTheDispatch pins the schema's documented `subcommands`
+// list against the dispatch: the CUE file names the words, `sectionDistroPath` serves
+// them, and a word added to one side alone turns this red.
+func TestSchemaSubcommandsMirrorTheDispatch(t *testing.T) {
+	b, err := os.ReadFile("schema/candy.cue")
+	if err != nil {
+		t.Fatalf("read schema/candy.cue: %v", err)
+	}
+	m := regexp.MustCompile(`(?m)^\s*subcommands:\s*\[([^\]]*)\]`).FindSubmatch(b)
+	if m == nil {
+		t.Fatal("schema/candy.cue carries no subcommands list")
+	}
+	var got []string
+	for _, w := range strings.Split(string(m[1]), ",") {
+		if w = strings.Trim(strings.TrimSpace(w), `"`); w != "" {
+			got = append(got, w)
+		}
+	}
+	sort.Strings(got)
+	want := append([]string{"set"}, addFormatWords()...)
+	sort.Strings(want)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("schema subcommands = %v, want exactly %v (the dispatch's words)", got, want)
 	}
 }
