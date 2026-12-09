@@ -14,14 +14,14 @@ import (
 )
 
 // command.go — the externalized `charly candy` command (the candy-manifest authoring tree: set /
-// add-{rpm,deb,pac,aur,apk}). The plugin OWNS the ENTIRE logic — the subcommand grammar AND the
+// add-{rpm,deb,pac,aur}). The plugin OWNS the ENTIRE logic — the subcommand grammar AND the
 // comment-preserving yaml.Node mutation of candy/<name>/charly.yml. The only shared pieces are the
 // GENERIC yaml utilities kit.SetByDotPath / kit.MappingChild (also used by `charly box set` /
 // `charly box scaffold`); there is NO core candy logic and NO HostBuild seam — a plugin editing yaml
 // owns that itself, so `charly candy` works identically compiled-in OR out-of-process.
 
 // sectionDistroPath maps an add-<fmt> section name to the `distro:` map path its packages land under:
-// add-rpm→fedora, add-pac→arch, add-aur→arch.aur, add-apk→alpine, add-deb→the shared
+// add-rpm→fedora, add-pac→arch, add-aur→arch.aur, add-deb→the shared
 // `debian,ubuntu` compound. This map is the SINGLE source for which add-<fmt> verbs exist —
 // the dispatch and the usage string both derive from it, so a new package format is one row
 // here and nothing else (it previously had to be added to three separate lists).
@@ -30,7 +30,6 @@ var sectionDistroPath = map[string][]string{
 	"deb": {"distro", "debian,ubuntu"},
 	"pac": {"distro", "arch"},
 	"aur": {"distro", "arch", "aur"},
-	"apk": {"distro", "alpine"},
 }
 
 // addFormatWords returns the add-<fmt> verbs in deterministic order, derived from

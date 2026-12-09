@@ -111,39 +111,3 @@ func TestAddFormatVerbs_DerivedFromOneSource(t *testing.T) {
 		t.Errorf("an unmapped add-<fmt> must be rejected, got %v", err)
 	}
 }
-
-// TestAppendCandyPackages_Apk pins the alpine target: add-apk writes to
-// distro.alpine.package, the section the embedded alpine distro vocabulary reads.
-func TestAppendCandyPackages_Apk(t *testing.T) {
-	dir := t.TempDir()
-	candyDir := filepath.Join(dir, kit.DefaultCandyDir, "foo")
-	if err := os.MkdirAll(candyDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(candyDir, spec.UnifiedFileName),
-		[]byte("foo:\n    candy:\n        version: 2026.001.0001\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(dir)
-
-	if err := appendCandyPackages("foo", "apk", []string{"sudo"}); err != nil {
-		t.Fatalf("appendCandyPackages(apk): %v", err)
-	}
-	data, _ := os.ReadFile(filepath.Join(candyDir, spec.UnifiedFileName))
-	var root map[string]any
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		t.Fatalf("re-parse: %v\n%s", err, data)
-	}
-	candy := root["foo"].(map[string]any)["candy"].(map[string]any)
-	distro, ok := candy["distro"].(map[string]any)
-	if !ok {
-		t.Fatalf("candy.distro missing\n%s", data)
-	}
-	alpine, ok := distro["alpine"].(map[string]any)
-	if !ok {
-		t.Fatalf("candy.distro.alpine missing (add-apk → distro.alpine)\n%s", data)
-	}
-	if pkgs := alpine["package"].([]any); len(pkgs) != 1 || pkgs[0] != "sudo" {
-		t.Fatalf("want distro.alpine.package=[sudo], got %v", pkgs)
-	}
-}

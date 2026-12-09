@@ -21,7 +21,7 @@
 	// The subcommands: `set` (dot-path mutation) + one `add-<fmt>` per
 	// distro-format section. This is a MANUAL mirror of the dispatch's
 	// distro-format list (`sectionDistroPath`); CUE cannot derive it at build time.
-	subcommands: ["set", "add-rpm", "add-deb", "add-pac", "add-aur", "add-apk"]
+	subcommands: ["set", "add-rpm", "add-deb", "add-pac", "add-aur"]
 
 	// What the plugin does, in one line (the public-docs surface).
 	contract: string & !=""
