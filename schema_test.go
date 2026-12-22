@@ -23,6 +23,7 @@ import (
 
 node: candy: _candy.#Candy
 command: candy: _candy.#CandySubcommand
+content: _candy.#ContentFields
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 #InnerCandyName: schema.#Name & !~"^(\(strings.Join(_candyField, "|"))|pod|vm)$"
 #Need: {for t, c in schema._capability if c.need != _|_ {
@@ -122,6 +123,23 @@ func TestTheSchemaTakesACandyABoxAndTheCommandAndNothingElse(t *testing.T) {
 			if (err == nil) != valid {
 				t.Errorf("%s %s: %v, want valid=%v", table, body, err, valid)
 			}
+		}
+	}
+}
+
+func TestContentFieldsClosed(t *testing.T) {
+	composed, err := schemacompose.ComposeDocument(nil, document, map[string]fs.FS{"github.com/opencharly/plugin-candy": os.DirFS(".")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := composed.Value.LookupPath(cue.ParsePath("content"))
+	if err := def.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for body, want := range map[string]bool{`{}`: true, `{"require":["base"]}`: true, `{"require":["base","base"]}`: false, `{"require":"base"}`: false, `{"from":"base"}`: false, `{"description":"d"}`: false} {
+		err := def.Unify(composed.Ctx.CompileString(body)).Validate(cue.Concrete(true))
+		if (err == nil) != want {
+			t.Errorf("%s: %v, want valid=%v", body, err, want)
 		}
 	}
 }
