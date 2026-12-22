@@ -1,63 +1,43 @@
-# AGENTS.md — plugin-candy
+# plugin-candy — agent rules
 
-Standalone plugin repo owning the `charly candy` authoring surface
-(`command:candy`, compiled-in). The plugin is a Go module at
-`candy/plugin-candy/` (module path
-`github.com/opencharly/plugin-candy/candy/plugin-candy`); the root `charly.yml`
-only declares `discover: candy` so the repo is a project and its candy is
-scanned.
+> The org rulebook is the umbrella [`AGENTS.md`](https://github.com/opencharly/opencharly/blob/main/AGENTS.md)
+> (opencharly/opencharly). It governs this repo. This file adds the rules only this repo has; read
+> the org rulebook first. The D-numbers are rows of the umbrella's
+> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md).
 
-Canonical files:
+## C0 for this repo
 
-- `candy/plugin-candy/charly.yml` — the `plugin-candy:` candy entity and the
-  embedded `candy-skill:` skill entity.
-- `candy/plugin-candy/plugin.go` — `NewProvider()`/`NewMeta()`/`CliMain` (the
-  dual-mode command shape).
-- `candy/plugin-candy/provider.go` — the `Invoke(OpRun)` surface.
-- `candy/plugin-candy/command.go` — the comment-preserving `yaml.Node` mutation
-  (`candySet` / `appendCandyPackages`).
-- `candy/plugin-candy/schema/candy.cue` — the self-contained plugin schema.
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
-- `README.md` — user overview only; never agent guidance.
+- `/charly-internals:plugin` — before any change to the kind, the command or the manifest.
+- `/charly-internals:go` — before any change to Go code or to `schema/*.cue`.
+- `/charly-image:layer` — before a field of a candy is added or changed.
+- `/charly-candy-cli:candy` — before a subcommand is added or changed.
 
-## Load these skills first (R0)
+## The schema is the one source of a candy's body
 
-- `/charly-candy-cli:candy` — the `charly candy` command reference (projected
-  from the embedded `candy-skill:` entity). Load before changing the command
-  tree or the mutation logic.
-- `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
-  block, the `command` provider class, the per-plugin CUE-schema contract.
-- `/charly-image:layer` — the candy authoring surface the command mutates.
-- `/charly-internals:git-workflow` — before any git/PR action.
+*Enforces: C4 (D-SCH-3, D-SCH-11, D-CANDY-1).* **When:** you add, change or remove a field of a candy or a
+box. **Do:** edit the definition in `schema/` as `DESIGN.cue` has it: `candy.cue` for the candy, the box and
+the inner candy, `content.cue` for what a candy installs. Take a shape another module uses too from `spec`,
+and a shape core composes, such as `#Need` or `#Step`, by its placeholder there. Add the name of a new field to `_candyField` in `schema_test.go`, as core has it:
+an inner candy never has that name. **Done when:** the table in `schema_test.go` has a document the change accepts and one it refuses, and `go test ./...` passes.
+*Detail:* `/charly-internals:go`.
 
-## Build / validate / test
+## A box is a candy with `from:`
 
-- `go build ./...` in `candy/plugin-candy/` — compile the plugin module.
-- `go test ./...` in `candy/plugin-candy/` — the plugin's Go tests (the command
-  mutation + schema-serve seams).
-- `charly box validate` at the repo root — the structural check (the candy +
-  `plugin:` block, CUE schema).
-- The merge gate is the **org-wide** `charly/pr-validator` (required check
-  `validate / validate`, defined in `opencharly/.github`); this repo has **no**
-  per-repo candy gate.
-- The R10 witness is the disposable `check-commands-local` bed (in
-  `opencharly/charly`): `charly candy --help` exits 0.
+*Enforces: C3 (D-CANDY-1, D-CANDY-2).* **When:** a field makes sense only for something that is built.
+**Do:** put it in `#BoxFields`, so that a candy without `from:` and an inner candy refuse it. **Done when:**
+`schema_test.go` refuses it in both. *Detail:* `/charly-image:layer`.
 
-## Modify this repo
+## The gate
 
-- Edit the `plugin-candy:` candy entity, the Go source, and `schema/candy.cue`
-  **together** — the schema is the single source for the plugin's served
-  declaration surface.
-- Keep the `candy-skill:` entity in step with any command-tree change — it is the
-  projected source for `/charly-candy-cli:candy`.
+Before a push, run the commands of every class the change has, in this repository's root.
 
-## Landing
+| Change class | Command |
+|---|---|
+| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race ./...` |
+| A `charly.yml` | `charly box validate` |
 
-- PR-only. Every change lands through a pull request; the org-required
-  `charly/pr-validator` validates the diff and body and arms native auto-merge on
-  PASS. Direct pushes to `main` are blocked.
-- History is `git log`: one squash commit per PR, whose message is the PR title and
-  body, at its CalVer tag.
-- The authoritative rulebook is the umbrella `AGENTS.md` in
-  `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
-  restate its rules here.
+## Where things are documented
+
+- `README.md` — what the kind and the command do.
+- `schema/` — the body of a candy and of a box, and the arguments of the command.
+- `.agents/skills/candy/SKILL.md` — how the command is used.

@@ -1,48 +1,51 @@
 # plugin-candy
 
-The `charly candy` authoring surface for OpenCharly — served as a charly
-`command:candy` plugin (compiled-in).
-
-`charly candy` mutates a candy's `charly.yml` safely, descending into the
-entity's `candy:` body — a dot-path `set`, or an append to a distro-format
-package section. It respects the compact node form and the schema, so it cannot
-produce a malformed manifest.
+The kind `candy`, the unit that boxes and deployments are made of, and the command `charly candy`, which
+changes a candy's document.
 
 ## What it provides
 
-| Capability | Surface |
-|---|---|
-| `command:candy` | the `charly candy` CLI — `set` + `add-<fmt>` (`add-rpm`, `add-deb`, `add-pac`, `add-aur`) |
+- `kind:candy` — a candy: what to install, which files, services and mount points it has, the steps that
+  build and check it, and what it needs, can use and provides. With `from:` it is a box, which also says for
+  which platforms it is built and what is captured.
+- `subcommand:candy` — the command `charly candy`:
+  - `set <candy> <path> <value>` sets one field;
+  - `add-rpm`, `add-deb`, `add-pac` and `add-aur` add packages for the operating systems of that package
+    format;
+  - `params <candy>` generates the Go types of a plugin from its CUE schema, and with `--check` only says
+    whether they are current.
 
-## The command
+## Use it
 
-```
-charly candy set <name> <path> <value>   # set a dot-path value on candy/<name>/charly.yml
-charly candy add-<fmt> <name> <pkg…>     # append packages to the distro-format section <fmt>
-```
-
-This is the TOP-LEVEL `charly candy` authoring tree (edit an EXISTING candy's
-fields). It is NOT `charly box new candy` (scaffold a new candy dir), which is a
-different command served by `candy/plugin-box` (`command:new`).
-
-## How to use it
-
-Compose the plugin candy in a box's `candy:` list:
+The kind and the command are built into charly. A candy is the plain form of a node:
 
 ```yaml
-- '@github.com/opencharly/plugin-candy/candy/plugin-candy:<tag>'
+web-server:
+  description: A web server that serves the files below /srv/www.
+  package: [nginx]
+  mount:
+    site: {path: /srv/www}
+  step:
+    - check: the web server is installed
+      command: nginx -v
+
+web:
+  description: The web server on Fedora.
+  from: fedora
+  require: [web-server]
 ```
 
-## Layout
+```sh
+charly candy set web-server description "A web server for static files."
+charly candy add-deb web-server nginx-light
+```
 
-- `candy/plugin-candy/` — the plugin module: `plugin.go`, `provider.go`,
-  `command.go`, `schema/candy.cue`, `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`).
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
+Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-candy/plugin-candy/
 
-## Related
+## OpenCharly
 
-- Owning skill: `/charly-candy-cli:candy` (projected from the embedded
-  `candy-skill:` entity).
-- `/charly-image:layer` — candy authoring (plan steps, services, packages).
-- [`opencharly/charly`](https://github.com/opencharly/charly) — the charly CLI.
+**The hive coding tool for you and your agents.**
+
+- Documentation: https://opencharly.ai
+- Development happens in the [opencharly/opencharly](https://github.com/opencharly/opencharly) umbrella: its README is the development setup, its `AGENTS.md` is the rulebook.
+- Issues: file them in this repository, through the org issue form.

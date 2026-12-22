@@ -1,49 +1,65 @@
 ---
 name: candy
-description: '`charly candy set` / `charly candy add-<fmt>` — mutate a candy''s charly.yml
-  safely
-
-  (set a dot-path value, or append packages to a distro-format section). Use instead
-
-  of hand-editing candy manifests. `charly candy params <name>` regenerates a plugin
-
-  candy''s Go params from its own `schema/*.cue` — the ONLY supported way to do that
-
-  from a shell, and it needs nothing but the charly binary.'
+description: |-
+  Changing a candy's document with `charly candy set` and `charly candy add-<fmt>`, and generating a plugin's Go types from its CUE schema with `charly candy params`. Load before changing a `charly.yml` from a script and whenever a plugin's `schema/*.cue` changes.
 ---
 
-# charly candy — safe candy-manifest mutation
+# candy — change a candy, generate a plugin's types
 
-`charly candy` mutates a candy's `charly.yml` safely, descending into the entity's
-`candy:` body. Served by `candy/plugin-candy` (`command:candy`).
+## When to load
 
-## Command tree
+Before a script or an agent changes a field of a candy, and whenever a plugin's `schema/*.cue` changes.
 
-- `charly candy set <name> <path> <value>` — set a dot-path value on
-  `candy/<name>/charly.yml` (e.g. a tunable or a nested field).
-- `charly candy add-<fmt> <name> <pkg…>` — append packages to the distro-format
-  section `<fmt>` (e.g. `add-pac`, `add-deb`, `add-rpm`). The verb set derives from
-  `sectionDistroPath`, so it cannot drift from the mapped formats.
-- `charly candy params <name> [--check]` — regenerate
-  `candy/<name>/params/cue_types_gen.go` from `candy/<name>/schema/*.cue`. This is
-  the pipeline's ONLY documented entry point: concatenate the schema (the
-  `schemaconcat` contract), head it `package params` + `@go(params)`, compose it as one
-  offline CUE module instance and generate the Go structs in-process through the CUE Go
-  API (the `schemacompose` + in-process-generator contracts — no `cue` CLI, no checkout
-  and no toolchain provisioning on this leg; the pinned `cue` CLI remains the authoring
-  tool for schema sources), then double every json tag with a yaml tag (the
-  `schemaretag` contract). `--check` writes nothing: it exits non-zero when the
-  committed file differs from that pipeline OUTPUT, which is the drift gate a plugin
-  repo's CI should run. `--schema/--pkg/--out` is the explicit form for a schema that is
-  not a candy's.
+## Rules
 
-## When to use it
+1. **Change a file with the command when a program does it.** It changes the one field and keeps the
+   comments and the order of the rest. In an editor, change the file directly.
+2. **Validate after the change.** The command writes what you name; whether a package exists or a name
+   refers to something, `charly box validate` says.
+3. **Never edit `params/cue_types_gen.go`.** It is generated from `schema/*.cue`, and the next run
+   overwrites it.
 
-To change a candy manifest programmatically instead of hand-editing YAML — the
-mutation respects the compact node form (`<name>: {candy: {...}}`) and the
-schema, so it cannot produce a malformed manifest.
+## The procedure
 
-## Cross-References
+1. Set one field. The path is the field's name in the candy; a dot goes one level deeper, so a
+   key that has a dot itself, such as the path of a file, is changed in an editor:
 
-- `/charly-image:layer` — candy authoring (plan steps, services, packages).
-- `/charly-image:image` — box composition and charly.yml shapes.
+   ```sh
+   charly candy set web-server description "A web server for static files."
+   charly candy set web-server mount.site.path /srv/www
+   ```
+
+2. Add packages for one package format. A package that is there already is not added twice:
+
+   | Command | For |
+   |---|---|
+   | `charly candy add-rpm <candy> <package>…` | Fedora |
+   | `charly candy add-deb <candy> <package>…` | Debian and Ubuntu |
+   | `charly candy add-pac <candy> <package>…` | Arch Linux |
+   | `charly candy add-aur <candy> <package>…` | Arch Linux, from the AUR |
+
+   A package that has the same name everywhere belongs in the candy's own `package:` list instead, which you
+   change in an editor.
+3. Run `charly box validate` in the project.
+4. For a plugin, generate its Go types after a change to its schema, and let its test or its CI compare
+   them:
+
+   ```sh
+   charly candy params <candy>            # writes params/cue_types_gen.go
+   charly candy params <candy> --check    # writes nothing, fails when the file is not current
+   charly candy params --schema <dir> --pkg <package> --out <file>    # a schema that is no candy's
+   ```
+
+## When it goes wrong
+
+| Symptom | Cause | The one action |
+|---|---|---|
+| The candy is not found | The project in this directory has no candy of that name | Go to the project, or name it with `charly -C <directory>` |
+| `box validate` refuses the field you set | A candy has no such field, or it is one only a box has | Read the candy's fields on its reference page |
+| `params --check` fails | The schema changed after the types were generated | Run it without `--check` and commit the file |
+
+## Cross-references
+
+- `/charly-image:layer` — what a candy's fields mean.
+- `/charly-image:image` — boxes.
+- `/charly-build:new` — starting a new candy.

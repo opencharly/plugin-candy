@@ -1,51 +1,21 @@
-# Makes this plugin repo a PROJECT so its own candy is actually gated.
-#
-# Without a root charly.yml the repo is "project-less": charly scans NO candies at all,
-# so `charly box validate` at the repo root exits 0 on ANY manifest, including one with
-# a malformed `plugin.providers` entry. The stock candy CI step asserted nothing.
-# See opencharly/charly#459.
-#
-# Declaring discover: is the whole fix: the candy is scanned, the CUE schema gate
-# applies, and the STOCK `charly box validate` step starts working with no workflow
-# change. This file declares no entities of its own - it only tells charly where to look.
-discover:
-    - path: candy
-      recursive: true
+repo: opencharly/plugin-candy
 
-# ---------------------------------------------------------------------------
-# THE BED for this plugin.
-#
-# A `kind:local` TEMPLATE installs nothing (`candy: []` is required there) and
-# carries no plan; the deploy that composes it is `disposable: true`, so
-# `charly check run` may create and remove it. The check asks the command word
-# of the plugin under test for its grammar through `${CHARLY_BIN}` — the ACTIVE
-# binary, stamped by the check runtime's var resolver — so the run measures the
-# binary under test, never a stale install from PATH.
-# ---------------------------------------------------------------------------
-plugin-candy-bed-base:
-  local:
-    description: 'Minimal kind:local template for the plugin-candy bed: installs nothing and carries no
-      plan; the checks live on the deploy that composes it.'
-    candy: []
-check-plugin-candy-command:
-  local:
-    from: plugin-candy-bed-base
-    host: local
-    disposable: true
-    lifecycle: test
-    plan:
-    - check: the candy command plugin serves its CLI grammar in the binary under test
-      id: candy-command-candy
-      context:
-      - runtime
-      timeout: 120s
-      exit_status: 0
-      command:
-        in_container: false
-        command: 'set -eu
+plugin-candy:
+    description: |-
+        The kind `candy`, which is also a box when it says what it starts from, and the command
+        `candy`, which changes a candy's document and generates a plugin's Go types.
+    module: github.com/opencharly/plugin-candy
+    provide:
+        kind: {candy: {}}
+        subcommand: {candy: {}}
+    step:
+        - check: the candy command names the subcommands it serves
+          command: charly candy --help
+          stdout: {contains: params}
 
-          ${CHARLY_BIN} candy --help >/dev/null
-
-          echo "candy dispatched"
-
-          '
+candy-skill:
+    skill:
+        description: Changing a candy's document with `charly candy`, and generating a plugin's Go types.
+        location: .agents/skills/candy/SKILL.md
+        family: candy-cli
+        owner: plugin-candy
