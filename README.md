@@ -1,7 +1,7 @@
 # plugin-candy
 
-The kind `candy`, the unit that boxes and deployments are made of, and the command `charly candy`, which
-changes a candy's document.
+The kind `candy`, the unit that boxes and deployments are made of, and the command `charly candy`,
+which changes a candy's document and generates a plugin's Go types.
 
 ## What it provides
 
@@ -17,10 +17,12 @@ changes a candy's document.
 
 ## Use it
 
-The kind and the command are built into charly. A candy is the plain form of a node:
+The kind and the command are part of the charly binary. This `charly.yml` is complete:
 
 ```yaml
-web-server:
+repo: example/demo                  # the GitHub owner and name of your repository
+
+web-server:                         # a candy: a node without a kind word
   description: A web server that serves the files below /srv/www.
   package: [nginx]
   mount:
@@ -29,11 +31,28 @@ web-server:
     - check: the web server is installed
       command: nginx -v
 
-web:
+web:                                # `from:` makes it a box
   description: The web server on Fedora.
-  from: fedora
-  require: [web-server]
+  from: fedora-image                # the source it starts from, below
+  require: [web-server]             # the candies it contains
+
+fedora-image:
+  source:
+    description: The Fedora base image.
+    oci: quay.io/fedora/fedora:44
+    os: fedora
+fedora:
+  os:
+    description: Fedora Linux.
+    family: fedora
+    package_manager: dnf
+    init: {container: supervisord, system: systemd}
+supervisord: {init: {description: Runs services in a container., format: supervisord}}
+systemd: {init: {description: Runs services on a booted system., format: systemd}}
 ```
+
+Run `charly box validate` in the directory of that `charly.yml`. It ends with exit code 0, or names the file, the
+line and the mistake. The command changes the same document:
 
 ```sh
 charly candy set web-server description "A web server for static files."

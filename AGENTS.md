@@ -17,15 +17,18 @@
 *Enforces: C4 (D-SCH-3, D-SCH-11, D-CANDY-1).* **When:** you add, change or remove a field of a candy or a
 box. **Do:** edit the definition in `schema/` as `DESIGN.cue` has it: `candy.cue` for the candy, the box and
 the inner candy, `content.cue` for what a candy installs. Take a shape another module uses too from `spec`,
-and a shape core composes, such as `#Need` or `#Step`, by its placeholder there. Add the name of a new field to `_candyField` in `schema_test.go`, as core has it:
-an inner candy never has that name. **Done when:** the table in `schema_test.go` has a document the change accepts and one it refuses, and `go test ./...` passes.
-*Detail:* `/charly-internals:go`.
+and a shape core composes, such as `#Need` or `#Step`, by its placeholder there. Add the name of a new field
+to `_candyField` in `schema_test.go`, as core has it: no inner candy can be called like a field. Then write
+the Go types again with `go test ./params -update`. **Done when:** the table in `schema_test.go` has a
+document the change accepts and one it refuses, and `go test ./...` passes. *Detail:*
+`/charly-internals:go`.
 
 ## A box is a candy with `from:`
 
 *Enforces: C3 (D-CANDY-1, D-CANDY-2).* **When:** a field makes sense only for something that is built.
-**Do:** put it in `#BoxFields`, so that a candy without `from:` and an inner candy refuse it. **Done when:**
-`schema_test.go` refuses it in both. *Detail:* `/charly-image:layer`.
+**Do:** put it in `#BoxFields` in `schema/candy.cue`, and its name in `_candyField` too, so that a candy
+without `from:` and an inner candy refuse it. **Done when:** `schema_test.go` refuses it in both. *Detail:*
+`/charly-image:layer`.
 
 ## The gate
 

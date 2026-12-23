@@ -19,11 +19,11 @@ type Candy struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
-	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
-
 	Step []spec.Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	On []spec.CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
+
+	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
 
 	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
@@ -111,11 +111,11 @@ type InnerCandy struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
-	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
-
 	Step []spec.Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	On []spec.CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
+
+	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
 
 	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
@@ -145,8 +145,6 @@ type InnerCandy struct {
 }
 
 type CandyFields struct {
-	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
-
 	Package spec.PackageSet `yaml:"package,omitempty" json:"package,omitempty"`
 
 	Package_repo map[string]spec.PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
@@ -170,6 +168,8 @@ type CandyFields struct {
 	Step []spec.Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	On []spec.CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
+
+	Require spec.RefSet `yaml:"require,omitempty" json:"require,omitempty"`
 
 	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 

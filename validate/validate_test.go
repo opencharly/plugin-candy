@@ -79,11 +79,15 @@ func TestACandyIsHeldToItsRules(t *testing.T) {
 
 // TestTwoWrongValuesAreBothNamedInOneOrder: core shows the same text for the same candy.
 func TestTwoWrongValuesAreBothNamedInOneOrder(t *testing.T) {
-	const body = `{"description":"d","path_append":["${R}/b"],"os_override":{"debian":{"var":{"R":"d"}},"arch":{"var":{"R":"a"}}}}`
-	for range 64 {
-		got := check(t, body)
-		if len(got) != 2 || !strings.Contains(got[0], "os_override.arch") || !strings.Contains(got[1], "os_override.debian") {
-			t.Fatalf("%q", got)
+	for _, body := range []string{
+		`{"description":"d","path_append":["${R}/b"],"os_override":{"debian":{"var":{"R":"d"}},"arch":{"var":{"R":"a"}}}}`,
+		`{"description":"d","package":["jq"],"os_override":{"debian":{"path_append":["d"]},"arch":{"path_append":["a"]}}}`,
+	} {
+		for range 64 {
+			got := check(t, body)
+			if len(got) != 2 || !strings.Contains(got[0], "os_override.arch") || !strings.Contains(got[1], "os_override.debian") {
+				t.Fatalf("%q", got)
+			}
 		}
 	}
 }
