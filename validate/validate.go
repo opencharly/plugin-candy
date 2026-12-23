@@ -45,49 +45,86 @@ func candy(at string, body map[string]any) []string {
 	return broken
 }
 
-// variables checks the candy's own content, and its content on each `os` of its `os_override`, whose
-// variables go before the candy's.
+// variables checks the candy's own content, and what each key of its `os_override` replaces in it.
 func variables(at string, body map[string]any) []string {
-	own := values(body)
+	v := variablesOf{own: maps.Clone(supplied), override: map[string]map[string]string{}}
+	maps.Copy(v.own, texts(body["var"]))
 	override := mapping(body["os_override"])
-	known := maps.Clone(own)
-	for _, os := range override {
-		for word, value := range values(mapping(os)) {
-			if _, ok := own[word]; !ok {
-				known[word] = value
-			}
-		}
+	keys := slices.Sorted(maps.Keys(override))
+	for _, key := range keys {
+		v.override[key] = texts(mapping(override[key])["var"])
 	}
-	broken := paths(at, body, known)
-	for _, os := range slices.Sorted(maps.Keys(override)) {
-		there := maps.Clone(own)
-		maps.Copy(there, values(mapping(override[os])))
-		broken = append(broken, paths(at+"os_override."+os+": ", mapping(override[os]), there)...)
+	broken := paths(at, "", body, v)
+	for _, key := range keys {
+		broken = append(broken, paths(at+"os_override."+key+": ", key, mapping(override[key]), v)...)
 	}
 	return broken
 }
 
-func values(content map[string]any) map[string]string {
-	out := maps.Clone(supplied)
-	for word, value := range mapping(content["var"]) {
-		out[word], _ = value.(string)
-	}
-	return out
+// variablesOf holds the values a candy's variables have: its own and the ones charly supplies, and the ones
+// of each `os_override` key. A candy does not know which systems it is built on, nor which keys one system
+// matches together, so a value is judged only where some system has it.
+type variablesOf struct {
+	own      map[string]string
+	override map[string]map[string]string
 }
 
-// paths checks the paths and the download URLs of one content against the values its variables have.
-func paths(where string, content map[string]any, value map[string]string) []string {
+// value is what a variable holds, and the `os_override` key that says so, empty for the candy's own.
+type value struct{ key, text string }
+
+// of answers the values name can have in a path written under key, and whether anything has the name.
+func (v variablesOf) of(name, key string) ([]value, bool) {
+	var there []value
+	for _, k := range slices.Sorted(maps.Keys(v.override)) {
+		if text, ok := v.override[k][name]; ok {
+			there = append(there, value{k, text})
+		}
+	}
+	text, own := v.own[name]
+	known := own || len(there) > 0
+	switch {
+	case key == "": // the candy's own path: every system has it, whichever key it matches
+		if own {
+			there = append([]value{{"", text}}, there...)
+		}
+		return there, known
+	case slices.ContainsFunc(there, func(t value) bool { return t.key == key }):
+		return []value{{key, v.override[key][name]}}, known
+	case len(there) == 0 && own:
+		return []value{{"", text}}, known
+	}
+	return nil, known // another key has it, and only the system says whether both match
+}
+
+// paths checks the paths and the download URLs of the content written under key, which is empty for the
+// candy's own.
+func paths(at, key string, content map[string]any, v variablesOf) []string {
 	var broken []string
 	check := func(field, text string, isPath bool) {
 		for _, found := range variable.FindAllStringSubmatch(text, -1) {
-			if _, ok := value[found[1]]; !ok {
-				broken = append(broken, fmt.Sprintf("%s%s: %s names the variable %s, which is no `var` of the candy and none charly supplies (D-VAL-26)", where, field, text, found[1]))
+			if _, known := v.of(found[1], key); !known {
+				broken = append(broken, fmt.Sprintf("%s%s: %s names the variable %s, which is no `var` of the candy and none charly supplies (D-VAL-26)", at, field, text, found[1]))
 				return
 			}
 		}
-		result := variable.ReplaceAllStringFunc(text, func(found string) string { return value[found[2:len(found)-1]] })
-		if isPath && !strings.HasPrefix(result, "/") {
-			broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute: it gives %s (D-VAL-26)", where, field, text, result))
+		if !isPath || strings.HasPrefix(text, "/") {
+			return
+		}
+		// A path that does not start with `/` starts with a variable, whose value does (D-SCH-7).
+		first := variable.FindStringSubmatch(text)
+		if first == nil || !strings.HasPrefix(text, first[0]) {
+			broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute (D-VAL-26)", at, field, text))
+			return
+		}
+		values, _ := v.of(first[1], key)
+		for _, has := range values {
+			if !strings.HasPrefix(has.text, "/") {
+				where := ""
+				if has.key != "" {
+					where = " under os_override." + has.key
+				}
+				broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute: %s is %q%s (D-VAL-26)", at, field, text, first[1], has.text, where))
+			}
 		}
 	}
 	each := func(field string, visit func(at string, entry map[string]any)) {
@@ -125,3 +162,11 @@ func paths(where string, content map[string]any, value map[string]string) []stri
 }
 
 func mapping(value any) map[string]any { out, _ := value.(map[string]any); return out }
+
+func texts(value any) map[string]string {
+	out := map[string]string{}
+	for name, text := range mapping(value) {
+		out[name], _ = text.(string)
+	}
+	return out
+}
