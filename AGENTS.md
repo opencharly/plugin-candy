@@ -30,12 +30,12 @@ document the change accepts and one it refuses, and `go test ./...` passes. *Det
 without `from:` and an inner candy refuse it. **Done when:** `schema_test.go` refuses it in both. *Detail:*
 `/charly-image:layer`.
 
-## Each action of the IR, the list of steps core makes of a stack, is written in one place
+## Each action of the IR, the list of actions core makes of a stack, is written in one place
 
 *Enforces: C8 (D-IR-3).* **When:** the IR gets an action, or an action gets another effect. **Do:** write it in
 `build/writer.go`, add it to `build/testdata/every-action.json`, and what it leaves in the image to
 `build/testdata/probe.sh`. Then write both golden files again with `go test ./build -update`, on a host with
-`buildkitd`, `rootlesskit` and `podman`, and read the difference. **Done when:** `every-action.txt` has the lines of
+`buildkitd`, `buildctl` and `rootlesskit`, and read the difference. **Done when:** `every-action.txt` has the lines of
 the Containerfile and `effect.txt` what the image holds. *Detail:* `/charly-internals:install-plan`.
 
 ## The gate

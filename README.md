@@ -78,7 +78,7 @@ section:
 
 | Setting | What it says |
 |---|---|
-| `action_concurrency` | how many steps the build daemon runs at once: a number, or `auto` for one per processor |
+| `action_concurrency` | how many operations the build daemon runs at once: a number, or `auto` for one per processor |
 | `action_concurrency_limit` | the most that `auto` takes |
 | `cache` | `none` builds without a cache. When it is absent, the build daemon keeps the cache on its disk. `image`, `registry` and `ci` are refused: [no build can keep its cache there yet](https://github.com/opencharly/plugin-candy/issues/29) |
 | `context_ignore` | paths kept out of a build context. A build context has only the files that the box names, so there is nothing to keep out |

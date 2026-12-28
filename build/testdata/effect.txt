@@ -71,3 +71,7 @@ web RUNNING
 user ada
 entrypoint ["/usr/bin/supervisord" "-n"]
 env ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/first:/opt/second" "LITERAL=a \"b\" $HOME \\n ' c"]
+label ai.opencharly.box "box"
+label ai.opencharly.os "debian"
+label ai.opencharly.step [{"check":"it says \"$HOME\"","phase":"artifact","command":"true"}]
+label example.org/mine stays

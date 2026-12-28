@@ -15,17 +15,8 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// load is the nodes of a load. It has no store.
-type load map[string]string
-
-func (l load) Project(_ context.Context, name string) (spec.Resolved, error) {
-	var value spec.Opaque
-	body, ok := l[name]
-	if !ok {
-		return spec.Resolved{}, callerror.Errorf("invalid", "no node is named %q", name)
-	}
-	return spec.Resolved{Value: value}, json.Unmarshal([]byte(body), &value)
-}
+// load is a core that has no store.
+type load struct{}
 
 func (load) Get(context.Context, spec.StoreKeyWire) (spec.StoreValueWire, error) {
 	return spec.StoreValueWire{}, callerror.Errorf("not_found", "nothing is stored")
@@ -39,7 +30,7 @@ func (load) Put(context.Context, spec.PutInputWire) (spec.PutOutput, error) {
 func actions(t *testing.T, text string) []spec.Action {
 	t.Helper()
 	var in spec.BuildInput
-	request := fmt.Sprintf(`{"identity":"box","start":{"form":"image","digest":"sha256:%064d"},"form":"image","ir":%s}`, 1, text)
+	request := fmt.Sprintf(`{"identity":"box","start":{"form":"image","digest":"sha256:%064d"},"form":"image","os":{},"init":{},"label":{"box":"box","os":"debian"},"ir":%s}`, 1, text)
 	if err := climodel.DecodeReceivedJSON("#BuildInput", []byte(request), &in); err != nil {
 		t.Fatalf("%s: %v", text, err)
 	}
@@ -255,37 +246,19 @@ func TestARepositoryIsNotWrittenWithoutItsKey(t *testing.T) {
 	}
 }
 
-func TestTheSystemIsThatOfTheSource(t *testing.T) {
-	l := load{
-		"mine":            `{"from":"deb.base","entrypoint":["/run-me"]}`,
-		"deb.base":        `{"from":"captured","entrypoint":["/not-me"]}`,
-		"deb.captured":    `{"create":{"from":"image"}}`,
-		"deb.image":       `{"oci":"debian","os":"sys.debian"}`,
-		"deb.sys.debian":  `{"package_manager":"apt","base_user":"ada","init":{"container":"mini","system":"systemd"}}`,
-		"deb.sys.mini":    `{"format":"supervisord","unit_dir":"/units","entrypoint":["/mini"]}`,
-		"circle":          `{"from":"circle-two"}`,
-		"circle-two":      `{"from":"circle"}`,
-		"no-os":           `{"from":"volume-only"}`,
-		"volume-only":     `{"oci":"data"}`,
-		"unknown-init":    `{"from":"unknown-init-of"}`,
-		"unknown-init-of": `{"oci":"a","os":"half"}`,
-		"own-text":        `{"oci":"a","os":"half","entrypoint":"/run"}`,
-		"unknown-os":      `{"oci":"a","os":"none"}`,
-		"list-os":         `{"oci":"a","os":"list"}`,
-		"list":            `{"package_manager":["apt"]}`,
-		"half":            `{"package_manager":"apt","init":{"container":"nobody","system":"nobody"}}`,
+func TestTheSystemIsWhatTheInputSays(t *testing.T) {
+	in := spec.BuildInput{
+		Os:         spec.Opaque{"package_manager": "apt", "base_user": "ada", "init": map[string]any{"container": "mini", "system": "systemd"}},
+		Init:       spec.Opaque{"format": "supervisord", "unit_dir": "/units", "entrypoint": []any{"/mini"}},
+		Entrypoint: []spec.Text{"/run-me"},
 	}
-	got, err := systemOf(t.Context(), l, "mine")
-	if want := (system{manager: "apt", user: "ada", init: "deb.sys.mini", format: "supervisord", unitDir: "/units", entrypoint: []string{"/run-me"}, initStart: []string{"/mini"}}); err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+	got, err := systemOf(in)
+	if want := (system{manager: "apt", user: "ada", init: "mini", format: "supervisord", unitDir: "/units", entrypoint: []string{"/run-me"}, initStart: []string{"/mini"}}); err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("got %+v, %v, want %+v", got, err, want)
 	}
-	for name, want := range map[spec.Ref]string{
-		"circle": "circle starts from itself", "no-os": "volume-only names no `os`",
-		"own-text": "the entrypoint of own-text: json: cannot", "unknown-os": `no node is named "none"`, "list-os": "list: json: cannot",
-		"unknown-init": `no node is named "nobody"`, "nobody": `no node is named "nobody"`,
-	} {
-		if _, err := systemOf(t.Context(), l, name); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%s: got %v, want %q", name, err, want)
+	for _, in := range []spec.BuildInput{{Os: spec.Opaque{"package_manager": []any{"apt"}}}, {Init: spec.Opaque{"format": 1.0}}} {
+		if _, err := systemOf(in); err == nil || !strings.HasPrefix(err.Error(), "invalid: json: cannot") {
+			t.Errorf("%+v: got %v", in, err)
 		}
 	}
 }

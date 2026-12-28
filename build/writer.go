@@ -125,10 +125,11 @@ func quotedAll(texts []string) string {
 // literal is a text the Containerfile takes as it is, where it would substitute variables and drop quotes.
 var literal = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `'`, `\'`, `$`, `\$`)
 
-// installs has the call of each package manager. What it downloads does not stay in the image.
+// installs has the call of each package manager. It fails when a repository cannot be read, where apt and dnf would go on
+// and install what the others have. What it downloads does not stay in the image.
 var installs = map[spec.PackageManager][2]string{
-	"apt":    {"export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends", "rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"},
-	"dnf":    {"dnf install -y --setopt=install_weak_deps=False", "dnf clean all"},
+	"apt":    {"export DEBIAN_FRONTEND=noninteractive; apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends", "rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"},
+	"dnf":    {"dnf install -y --setopt=install_weak_deps=False --setopt=skip_if_unavailable=False", "dnf clean all"},
 	"pacman": {"pacman -Syu --noconfirm --needed", "rm -rf /var/cache/pacman/pkg/*"},
 	"zypper": {"zypper --non-interactive install --no-recommends", "zypper clean --all"},
 }

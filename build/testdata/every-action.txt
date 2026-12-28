@@ -3,7 +3,7 @@ USER root
 RUN ["/bin/sh","-c","{ getent group audio >/dev/null || groupadd audio; } && { getent group made-here >/dev/null || groupadd made-here; } && if getent passwd ada >/dev/null; then usermod -u 1234 -s '/bin/bash' -a -G audio,made-here ada; else useradd -m -u 1234 -s '/bin/bash' -G audio,made-here ada; fi"]
 RUN ["/bin/sh","-c","if getent passwd games >/dev/null; then :; else useradd -m games; fi"]
 RUN ["/bin/sh","-c","{ getent group made-here >/dev/null || groupadd made-here; } && if getent passwd news >/dev/null; then usermod -s '/bin/bash' -a -G made-here news; else useradd -m -s '/bin/bash' -G made-here news; fi"]
-RUN ["/bin/sh","-c","export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends 'supervisor' 'ca-certificates' 'libcap2-bin' && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"]
+RUN ["/bin/sh","-c","export DEBIAN_FRONTEND=noninteractive; apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends 'supervisor' 'ca-certificates' 'libcap2-bin' && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"]
 COPY --chown=0:0 ["file-1","/etc/one/two/content"]
 COPY --chown=0:0 ["file-2","/usr/local/bin/say it\\'s"]
 COPY --chown=ada ["file-3","/home/ada/.config/deep/mine"]
@@ -196,7 +196,7 @@ USER ada
 FROM start
 COPY --chown=0:0 ["file-1","/etc/yum.repos.d/charly-tools.repo"]
 USER root
-RUN ["/bin/sh","-c","dnf install -y --setopt=install_weak_deps=False 'jq' 'git' && dnf clean all"]
+RUN ["/bin/sh","-c","dnf install -y --setopt=install_weak_deps=False --setopt=skip_if_unavailable=False 'jq' 'git' && dnf clean all"]
 --- file-1 0644
 [tools]
 name=tools

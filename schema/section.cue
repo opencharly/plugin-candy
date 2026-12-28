@@ -12,5 +12,5 @@ import "github.com/opencharly/spec/schema"
 }
 
 // _buildCache — `ci` is the CI runner's own cache (D-NAME-3).
-_buildCache: {image: {}, registry: {}, ci: {}, none: {}}
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(candy)
 _buildCacheWord: [for w, _ in _buildCache {w}]

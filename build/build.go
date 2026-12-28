@@ -20,7 +20,6 @@ import (
 type Core interface {
 	Get(context.Context, spec.StoreKeyWire) (spec.StoreValueWire, error)
 	Put(context.Context, spec.PutInputWire) (spec.PutOutput, error)
-	Project(context.Context, string) (spec.Resolved, error)
 }
 
 // Image is the Builder of the kind: it writes the IR as a Containerfile, and builds it on the start artifact.
@@ -32,7 +31,7 @@ func image(ctx context.Context, core Core, in spec.BuildInput) (made spec.WireAr
 	if in.Form != "image" || in.Start.Form != "image" {
 		return made, callerror.Errorf("unavailable", "no artifact of the form %s can be built from one of the form %s yet", in.Form, in.Start.Form)
 	}
-	sys, err := systemOf(ctx, core, in.Identity)
+	sys, err := systemOf(in)
 	if err != nil {
 		return made, err
 	}
@@ -79,6 +78,9 @@ func image(ctx context.Context, core Core, in spec.BuildInput) (made spec.WireAr
 	layout := filepath.Join(work, "image")
 	if err := solve(ctx, place, options, w, string(start.Artifact), layout); err != nil {
 		return made, err
+	}
+	if err := label(layout, in.Label); err != nil {
+		return made, callerror.Errorf("internal", "the labels of the image: %s", err)
 	}
 	put, err := core.Put(ctx, spec.PutInputWire{Artifact: spec.Directory(layout)})
 	if err != nil {

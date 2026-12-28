@@ -6,9 +6,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -24,25 +26,12 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// core stands in for core: it has the nodes of a load and a real store.
+// core stands in for core: it has a real store.
 type core struct {
 	pb.UnimplementedCharlyServer
 	store *storekit.Store
 	place buildkitdrive.Place
-	node  map[string]string
 	key   string // of the artifact that is put
-}
-
-func (c *core) Project(_ context.Context, in *pb.ProjectInput) (*pb.ProjectOutput, error) {
-	var asked struct{ Identity string }
-	if err := json.Unmarshal(in.GetProject(), &asked); err != nil {
-		return nil, err
-	}
-	body, ok := c.node[asked.Identity]
-	if !ok {
-		return nil, callerror.Errorf("invalid", "no node is named %q", asked.Identity)
-	}
-	return &pb.ProjectOutput{Project: fmt.Appendf(nil, `{"kind":"candy","digest":"sha256:%064d","value":%s}`, 1, body)}, nil
 }
 
 func (c *core) Get(_ context.Context, in *pb.GetInput) (*pb.GetOutput, error) {
@@ -139,7 +128,7 @@ const (
 )
 
 // live starts the plugin with a core that has a private build daemon and the image from as its start artifact.
-func live(t *testing.T, from string, node map[string]string) (*core, pb.CharlyClient) {
+func live(t *testing.T, from string) (*core, pb.CharlyClient) {
 	t.Helper()
 	for _, program := range []string{"rootlesskit", "buildkitd", "buildctl"} {
 		if _, err := exec.LookPath(program); err != nil {
@@ -154,11 +143,11 @@ func live(t *testing.T, from string, node map[string]string) (*core, pb.CharlyCl
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &core{node: node, key: startKey, store: storekit.OpenStoreDir(filepath.Join(base, "store")),
+	c := &core{key: startKey, store: storekit.OpenStoreDir(filepath.Join(base, "store")),
 		place: buildkitdrive.Place{Home: home, Cache: filepath.Join(base, "c"), Runtime: filepath.Join(base, "r")}}
 	t.Cleanup(func() { c.end(t, base) })
 	image := filepath.Join(base, "start")
-	c.solve(t, "FROM "+from+"\n", "", "", "type=oci,tar=false,dest="+image)
+	c.solve(t, "FROM "+from+"\nLABEL ai.opencharly.tag=below example.org/mine=stays\n", "", "", "type=oci,tar=false,dest="+image)
 	if err := c.store.PutArtifact(startKey, image); err != nil {
 		t.Fatal(err)
 	}
@@ -193,9 +182,10 @@ func (c *core) end(t *testing.T, base string) {
 	}
 }
 
-func build(t *testing.T, plugin pb.CharlyClient, identity, form string, ir string) (spec.BuildOutput, string) {
+// build asks the plugin for an image of the box, on a system, which is its `os` and its `init` in the input.
+func build(t *testing.T, plugin pb.CharlyClient, system, ir string) (spec.BuildOutput, string) {
 	t.Helper()
-	request := fmt.Sprintf(`{"identity":%q,"start":{"form":"image","digest":%q},"form":%q,"ir":%s}`, identity, startKey, form, ir)
+	request := fmt.Sprintf(`{"identity":"box","start":{"form":"image","digest":%q},"form":"image",%s,"label":{"box":"box","os":"debian","step":[{"check":"it says \"$HOME\"","phase":"artifact","command":"true"}]},"ir":%s}`, startKey, system, ir)
 	header := fmt.Sprintf(`{"call_id":%q,"key":"kind:candy","project":"sha256:%064d","deadline":"60m"}`, strings.Repeat("0", 32), 1)
 	reply, err := plugin.Build(bounded(t), &pb.BuildInput{Build: []byte(request), HeaderJson: []byte(header)})
 	if err := callerror.Received(err, nil); err != nil {
@@ -208,17 +198,12 @@ func build(t *testing.T, plugin pb.CharlyClient, identity, form string, ir strin
 	return out, ""
 }
 
-var debian = map[string]string{
-	"box":             `{"description":"d","from":"deb.base"}`,
-	"deb.base":        `{"description":"d","from":"image"}`,
-	"deb.image":       `{"description":"d","oci":"debian","os":"debian"}`,
-	"deb.debian":      `{"description":"d","family":"debian","package_manager":"apt","base_user":"ada","init":{"container":"supervisord","system":"systemd"}}`,
-	"deb.supervisord": `{"description":"d","format":"supervisord","unit_dir":"/etc/supervisor/conf.d","entrypoint":["/usr/bin/supervisord","-n"]}`,
-}
+const debian = `"os":{"description":"d","family":"debian","package_manager":"apt","base_user":"ada","init":{"container":"supervisord","system":"systemd"}},
+	"init":{"description":"d","format":"supervisord","unit_dir":"/etc/supervisor/conf.d","entrypoint":["/usr/bin/supervisord","-n"]}`
 
 // TestAnImageHasTheEffectOfEachAction builds each action on Debian, and asks the image it made.
 func TestAnImageHasTheEffectOfEachAction(t *testing.T) {
-	c, plugin := live(t, "docker.io/library/debian:trixie-slim", debian)
+	c, plugin := live(t, "docker.io/library/debian:trixie-slim")
 	copied, err := c.store.PutBlob([]byte("#!/bin/sh\necho $HOME\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -228,7 +213,7 @@ func TestAnImageHasTheEffectOfEachAction(t *testing.T) {
 		t.Fatal(err)
 	}
 	ir = bytes.ReplaceAll(ir, []byte("DIGEST"), []byte(copied))
-	made, failed := build(t, plugin, "box", "image", string(ir))
+	made, failed := build(t, plugin, debian, string(ir))
 	if failed != "" {
 		t.Fatal(failed)
 	}
@@ -274,6 +259,7 @@ func configOf(t *testing.T, image string) (digest, runs string) {
 		Config struct {
 			User            string
 			Env, Entrypoint []string
+			Labels          map[string]string
 		}
 	}
 	data, err := os.ReadFile(filepath.Join(image, "index.json"))
@@ -285,5 +271,9 @@ func configOf(t *testing.T, image string) (digest, runs string) {
 	}
 	read(index.Manifests[0].Digest, &manifest)
 	read(manifest.Config.Digest, &config)
-	return index.Manifests[0].Digest, fmt.Sprintf("user %s\nentrypoint %q\nenv %q\n", config.Config.User, config.Config.Entrypoint, config.Config.Env)
+	runs = fmt.Sprintf("user %s\nentrypoint %q\nenv %q\n", config.Config.User, config.Config.Entrypoint, config.Config.Env)
+	for _, name := range slices.Sorted(maps.Keys(config.Config.Labels)) {
+		runs += "label " + name + " " + config.Config.Labels[name] + "\n"
+	}
+	return index.Manifests[0].Digest, runs
 }

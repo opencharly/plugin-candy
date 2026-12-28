@@ -104,12 +104,8 @@ func TestABuildEndsWithWhatItIsMissing(t *testing.T) {
 		"no value of content": "action 1, file: not_found: the store has no content " + copied,
 		"the start artifact":  "invalid: the start artifact: open ",
 		"disk":                "internal: mkdir ",
-		"box":                 `invalid: no node is named "box"`,
 	} {
-		c := halfCore{fails: fails, dir: t.TempDir(), load: load{
-			"box": `{"oci":"debian","os":"debian"}`, "debian": `{"package_manager":"apt","init":{"container":"i"}}`, "i": `{}`,
-		}}
-		delete(c.load, fails)
+		c := halfCore{fails: fails, dir: t.TempDir()}
 		if fails == "disk" {
 			c.dir = filepath.Join(c.dir, "file")
 			if err := os.WriteFile(c.dir, nil, 0o600); err != nil {
