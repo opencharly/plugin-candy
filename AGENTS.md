@@ -30,17 +30,26 @@ document the change accepts and one it refuses, and `go test ./...` passes. *Det
 without `from:` and an inner candy refuse it. **Done when:** `schema_test.go` refuses it in both. *Detail:*
 `/charly-image:layer`.
 
+## Each action of the IR, the list of steps core makes of a stack, is written in one place
+
+*Enforces: C8 (D-IR-3).* **When:** the IR gets an action, or an action gets another effect. **Do:** write it in
+`build/writer.go`, add it to `build/testdata/every-action.json`, and what it leaves in the image to
+`build/testdata/probe.sh`. Then write both golden files again with `go test ./build -update`, on a host with
+`buildkitd`, `rootlesskit` and `podman`, and read the difference. **Done when:** `every-action.txt` has the lines of
+the Containerfile and `effect.txt` what the image holds. *Detail:* `/charly-internals:install-plan`.
+
 ## The gate
 
 Before a push, run the commands of every class the change has, in this repository's root.
 
 | Change class | Command |
 |---|---|
-| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race ./...` |
+| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race -timeout 30m ./...`: the live tests install from the archives of Debian, Fedora, Arch and openSUSE, and a slow archive takes minutes |
 | A `charly.yml` | `charly box validate` |
 
 ## Where things are documented
 
 - `README.md` — what the kind and the command do.
+- `build/` — how a box's image is built; its two golden files are the examples.
 - `schema/` — the body of a candy and of a box, and the arguments of the command.
 - `.agents/skills/candy/SKILL.md` — how the command is used.

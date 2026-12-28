@@ -1,0 +1,120 @@
+FROM start
+USER root
+RUN ["/bin/sh","-c","{ getent group audio >/dev/null || groupadd audio; } && { getent group made-here >/dev/null || groupadd made-here; } && if getent passwd ada >/dev/null; then usermod -u 1234 -s '/bin/bash' -a -G audio,made-here ada; else useradd -m -u 1234 -s '/bin/bash' -G audio,made-here ada; fi"]
+RUN ["/bin/sh","-c","export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends 'supervisor' 'ca-certificates' 'libcap2-bin' && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"]
+COPY --chown=0:0 ["file-1","/etc/one/two/content"]
+COPY --chown=0:0 ["file-2","/usr/local/bin/say it\\'s"]
+COPY --chown=ada ["file-3","/home/ada/.config/deep/mine"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv/a/b'"]
+COPY --chown=ada ["file-4","/srv/a/b/owned"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv/c'"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv/c/dir' && chown ada: '/srv/c/dir' && chmod 0700 '/srv/c/dir'"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown ada: \"$1\"; }; }; make '/home/ada/x/y' && chown ada: '/home/ada/x/y'"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv/d' && ln -sfT '/etc/one' '/srv/d/link' && chown -h root: '/srv/d/link'"]
+RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv'"]
+ADD --chown=0:0 --chmod=0644 ["https://raw.githubusercontent.com/opencharly/plugin-candy/9f0861eeb49d0ced70182e15fcbfcb0d419f45ef/cmd/serve/main.go","/srv/readme"]
+ADD --chown=0:0 --unpack=true ["https://github.com/opencharly/plugin-candy/archive/9f0861eeb49d0ced70182e15fcbfcb0d419f45ef.tar.gz","/srv/tree/"]
+COPY --chown=0:0 ["file-5","/srv/capable"]
+RUN ["/bin/sh","-c","setcap cap_net_bind_service+ep '/srv/capable'"]
+ENV LITERAL="a \"b\" \$HOME \\n ' c"
+ENV PATH="${PATH:+${PATH}:}/opt/first"
+ENV PATH="${PATH:+${PATH}:}/opt/second"
+RUN ["/bin/sh","-c","if [ -e '/srv/heredoc' ]; then exit 0; fi\ncat > /srv/heredoc <<EOF\nroot is $(id -un) with $HOME\nEOF"]
+USER ada
+RUN ["/bin/sh","-c","if [ -e '/home/ada/ran' ]; then exit 0; fi\necho \"user is $(id -un) $(id -gn) with $HOME\" > \"$HOME/ran\""]
+USER daemon
+RUN ["/bin/sh","-c","if /bin/sh -c 'test -e '\\''/tmp/as-daemon'\\'''; then exit 0; fi\necho daemon > /tmp/as-daemon"]
+USER root
+RUN ["/bin/sh","-c","if [ -e '/etc/one' ]; then exit 0; fi\nexit 1"]
+RUN ["/bin/sh","-c","if /bin/sh -c 'test -d /etc/one'; then exit 0; fi\nexit 1"]
+COPY --chown=0:0 ["file-6","/usr/libexec/charly/service/web"]
+COPY --chown=0:0 ["file-7","/etc/supervisor/conf.d/web.conf"]
+COPY --chown=0:0 ["file-8","/usr/libexec/charly/service/store"]
+COPY --chown=0:0 ["file-9","/etc/supervisor/conf.d/store.conf"]
+ENTRYPOINT ["/usr/bin/supervisord","-n"]
+USER ada
+--- file-1 0640
+it's $HOME `x` \ "q"
+EOF
+
+--- file-2 0755
+the content of DIGEST
+--- file-3 0644
+mine
+--- file-4 0644
+owned
+--- file-5 0644
+x
+--- file-6 0755
+#!/bin/sh
+export A='it'\''s $x ; #'
+cd '/srv' || exit
+exec sleep infinity ; # it's 100% "fine"
+
+--- file-7 0644
+[program:web]
+command=/usr/libexec/charly/service/web
+autostart=true
+autorestart=unexpected
+priority=101
+stopasgroup=true
+killasgroup=true
+user=ada
+stopwaitsecs=2
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+--- file-8 0755
+#!/bin/sh
+sleep infinity
+
+--- file-9 0644
+[program:store]
+command=/usr/libexec/charly/service/store
+autostart=true
+autorestart=
+priority=100
+stopasgroup=true
+killasgroup=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+=== dnf
+FROM start
+COPY --chown=0:0 ["file-1","/etc/yum.repos.d/charly-tools.repo"]
+USER root
+RUN ["/bin/sh","-c","dnf install -y --setopt=install_weak_deps=False 'jq' 'git' && dnf clean all"]
+--- file-1 0644
+[tools]
+name=tools
+baseurl=https://example.org/tools
+enabled=1
+gpgcheck=1
+
+=== pacman
+FROM start
+COPY --chown=0:0 ["file-1","/etc/pacman.d/charly-tools.conf"]
+USER root
+RUN ["/bin/sh","-c","if /bin/sh -c 'grep -qxF '\\''Include = /etc/pacman.d/charly-tools.conf'\\'' /etc/pacman.conf'; then exit 0; fi\nprintf '\\n%s\\n' 'Include = /etc/pacman.d/charly-tools.conf' >> /etc/pacman.conf"]
+RUN ["/bin/sh","-c","pacman -Syu --noconfirm --needed 'jq' 'git' && rm -rf /var/cache/pacman/pkg/*"]
+--- file-1 0644
+[tools]
+Server = https://example.org/tools
+SigLevel = Required DatabaseOptional
+
+=== zypper
+FROM start
+COPY --chown=0:0 ["file-1","/etc/zypp/repos.d/charly-tools.repo"]
+USER root
+RUN ["/bin/sh","-c","zypper --non-interactive install --no-recommends 'jq' 'git' && zypper clean --all"]
+--- file-1 0644
+[tools]
+name=tools
+baseurl=https://example.org/tools
+enabled=1
+gpgcheck=1
+

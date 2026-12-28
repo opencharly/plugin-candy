@@ -8,6 +8,11 @@ which changes a candy's document and generates a plugin's Go types.
 - `kind:candy` — a candy: what to install, which files, services and mount points it has, the steps that
   build and check it, and what it needs, can use and provides. With `from:` it is a box, which also says for
   which platforms it is built and what is captured.
+- the build of a box's image: it writes what the box installs as a Containerfile and builds it with BuildKit,
+  without root. The host needs `buildkitd`, `buildctl`, `rootlesskit`, `runc` and `newuidmap`; this
+  repository's `charly.yml` names their packages. Debian and Ubuntu have no package of `buildkitd` and
+  `buildctl`; there you put both into `/usr/local/bin` from a
+  [release of BuildKit](https://github.com/moby/buildkit/releases).
 - `subcommand:candy` — the command `charly candy`:
   - `set <candy> <path> <value>` sets one field;
   - `add-rpm`, `add-deb`, `add-pac` and `add-aur` add packages for the operating systems of that package
@@ -58,6 +63,21 @@ line and the mistake. The command changes the same document:
 charly candy set web-server description "A web server for static files."
 charly candy add-deb web-server nginx-light
 ```
+
+Two settings of the build belong to the machine and stand in its own document, which is
+`~/.config/charly/charly.yml` unless `CHARLY_CONFIG_HOME` names another directory:
+
+```yaml
+section:
+  candy:
+    action_concurrency: auto
+    action_concurrency_limit: 8
+```
+
+| Setting | What it says |
+|---|---|
+| `action_concurrency` | how many steps the build daemon runs at once: a number, or `auto` for one per processor |
+| `action_concurrency_limit` | the most that `auto` takes |
 
 Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-candy/plugin-candy/
 
