@@ -64,7 +64,7 @@ charly candy set web-server description "A web server for static files."
 charly candy add-deb web-server nginx-light
 ```
 
-Two settings of the build belong to the machine and stand in its own document, which is
+Settings of the build belong to the machine and stand in its own document, which is
 `~/.config/charly/charly.yml` unless `CHARLY_CONFIG_HOME` names another directory:
 
 ```yaml
@@ -72,12 +72,19 @@ section:
   candy:
     action_concurrency: auto
     action_concurrency_limit: 8
+    daemon:
+      worker: {oci: {reservedSpace: 20GB, maxUsedSpace: 50GB}}
 ```
 
 | Setting | What it says |
 |---|---|
 | `action_concurrency` | how many steps the build daemon runs at once: a number, or `auto` for one per processor |
 | `action_concurrency_limit` | the most that `auto` takes |
+| `cache` | `none` builds without a cache. When it is absent, the build daemon keeps the cache on its disk. `image`, `registry` and `ci` are refused: [no build can keep its cache there yet](https://github.com/opencharly/plugin-candy/issues/29) |
+| `context_ignore` | paths kept out of a build context. A build context has only the files that the box names, so there is nothing to keep out |
+| `daemon` | settings of [BuildKit's own configuration file](https://github.com/moby/buildkit/blob/master/docs/buildkitd.toml.md), with its names. Of `worker` it takes `snapshotter`, `noProcessSandbox`, `gc`, `reservedSpace`, `maxUsedSpace` and `minFreeSpace` of `oci` |
+
+A daemon that already runs keeps the settings it was started with.
 
 Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-candy/plugin-candy/
 

@@ -39,7 +39,7 @@ func TestEachPackageManagerInstalls(t *testing.T) {
 				{"package":{"name":"systemd"}},{"package":{"name":"jq"}},
 				{"service":{"name":"web","exec":"sleep infinity","after":["store"],"user":"ada","restart":"never","stop_timeout":"2s"}},
 				{"service":{"name":"store","exec":"sleep infinity"}},
-				{"command":{"command":"test \"$(id -un)\" = ada && jq --version && systemctl is-enabled web store && systemd-analyze verify /etc/systemd/system/web.service","guard":{"creates":"/none"}},"scope":"user"}
+				{"command":{"command":"test \"$(id -un)\" = ada && jq --version && systemctl is-enabled web store && systemd-analyze verify /etc/systemd/system/web.service /etc/systemd/system/store.service","guard":{"creates":"/none"}},"scope":"user"}
 			]`
 			if _, failed := build(t, plugin, "box", "image", ir); failed != "" {
 				t.Error(failed)

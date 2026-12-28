@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/opencharly/spec/callerror"
+	"github.com/opencharly/spec/climodel"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -35,13 +36,28 @@ func (load) Put(context.Context, spec.PutInputWire) (spec.PutOutput, error) {
 	return spec.PutOutput{}, callerror.Errorf("not_found", "nothing is stored")
 }
 
+// actions reads an IR as the row receives it: the contract refuses what is not one, and fills in its defaults.
 func actions(t *testing.T, text string) []spec.Action {
 	t.Helper()
-	var ir []spec.Action
-	if err := json.Unmarshal([]byte(text), &ir); err != nil {
+	var in spec.BuildInput
+	request := fmt.Sprintf(`{"identity":"box","start":{"form":"image","digest":"sha256:%064d"},"form":"image","ir":%s}`, 1, text)
+	if err := climodel.DecodeReceivedJSON("#BuildInput", []byte(request), &in); err != nil {
 		t.Fatalf("%s: %v", text, err)
 	}
-	return ir
+	return in.Ir
+}
+
+// copied is the digest of the one file that the examples copy.
+const copied = "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+
+// everyAction is the IR of the examples. TestAnImageHasTheEffectOfEachAction builds it too.
+func everyAction(t *testing.T) string {
+	t.Helper()
+	ir, err := os.ReadFile("testdata/every-action.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.ReplaceAll(string(ir), "DIGEST", copied)
 }
 
 func written(t *testing.T, sys system, ir string) (string, error) {
@@ -73,13 +89,10 @@ func written(t *testing.T, sys system, ir string) (string, error) {
 
 var debian = system{manager: "apt", user: "ada", init: "supervisord", format: "supervisord", unitDir: "/etc/supervisor/conf.d", initStart: []string{"/usr/bin/supervisord", "-n"}}
 
-// TestTheContainerfileOfEachAction holds the text of the build that TestAnImageHasTheEffectOfEachAction runs (D-IR-3).
+// TestTheContainerfileOfEachAction holds the text of the IR that TestAnImageHasTheEffectOfEachAction builds (D-IR-3).
+// The content of the copied file differs: only that test has a store.
 func TestTheContainerfileOfEachAction(t *testing.T) {
-	ir, err := os.ReadFile("testdata/every-action.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := written(t, debian, string(ir))
+	got, err := written(t, debian, everyAction(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,12 +119,8 @@ func TestTheContainerfileOfEachAction(t *testing.T) {
 }
 
 func TestEveryWordOfTheIRIsWritten(t *testing.T) {
-	data, err := os.ReadFile("testdata/every-action.json")
-	if err != nil {
-		t.Fatal(err)
-	}
 	seen := map[string]bool{"package_repo": true} // it is in a text of its own
-	for _, action := range actions(t, string(data)) {
+	for _, action := range actions(t, everyAction(t)) {
 		seen[wordOf(action)] = true
 	}
 	alternatives, err := json.Marshal(spec.ActionAlt{})
@@ -144,11 +153,23 @@ func TestWhatCannotBeWrittenIsRefused(t *testing.T) {
 		{debian, `[{"env":{"name":"A","value":"a\nb","append":false}}]`, "A: the value of a variable of an image is one line"},
 		{system{init: "openrc", format: "openrc", unitDir: "/a"}, `[{"service":{"name":"web","exec":"a"}}]`, `the init openrc has the format "openrc"`},
 		{system{init: "supervisord", format: "supervisord"}, `[{"service":{"name":"web","exec":"a"}}]`, "names no `unit_dir`"},
-		{debian, `[{"file":{"path":"/a"}}]`, "/a has no effect"},
-		{debian, `[{"command":{"command":"true","guard":{"creates":"/a"}}},{"reboot":{}}]`, "action 2, reboot: invalid: no such action"},
 	} {
 		if _, err := written(t, c.sys, c.ir); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", c.ir, err, c.want)
+		}
+	}
+}
+
+// TestAWordTheWriterDoesNotKnowIsAnError: the contract refuses these today, and one that has a new word must not make
+// an image without it.
+func TestAWordTheWriterDoesNotKnowIsAnError(t *testing.T) {
+	for want, ir := range map[string][]spec.Action{
+		"action 1, file: invalid: /a has no effect": {{"file": map[string]any{"path": "/a", "socket": true}}},
+		"action 2, reboot: invalid: no such action": {{"env": map[string]any{"name": "A", "value": "a"}}, {"reboot": map[string]any{}}},
+	} {
+		w := &writer{system: debian, dir: t.TempDir()}
+		if err := w.write(t.Context(), ir); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %s", err, want)
 		}
 	}
 }

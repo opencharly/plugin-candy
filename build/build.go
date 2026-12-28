@@ -9,9 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 
-	"github.com/opencharly/plugin-candy/params"
 	"github.com/opencharly/sdk"
 	"github.com/opencharly/sdk/buildkitdrive"
 	"github.com/opencharly/spec/callerror"
@@ -100,29 +98,6 @@ func placeOf(ctx context.Context, core Core) (buildkitdrive.Place, error) {
 		*to = string(got.HostPath)
 	}
 	return place, nil
-}
-
-// optionsOf reads the section `candy` of the local document (D-STORE-15).
-func optionsOf(ctx context.Context, core Core) (buildkitdrive.DaemonOptions, error) {
-	var options buildkitdrive.DaemonOptions
-	got, err := core.Get(ctx, spec.StoreKeyWire{Config: &struct{}{}})
-	if err != nil || got.Config == nil {
-		return options, err
-	}
-	var section params.CandySection
-	if err := decode(map[string]any(*got.Config), &section); err != nil {
-		return options, err
-	}
-	switch at := section.Action_concurrency.(type) {
-	case float64:
-		options.MaxParallelism = int(at)
-	case string: // auto
-		options.MaxParallelism = runtime.NumCPU()
-		if limit := int(section.Action_concurrency_limit); limit > 0 {
-			options.MaxParallelism = min(options.MaxParallelism, limit)
-		}
-	}
-	return options, nil
 }
 
 // maxKey is more than any key of a package repository has.

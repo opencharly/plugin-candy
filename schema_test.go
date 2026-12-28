@@ -117,6 +117,15 @@ func TestTheSchemaTakesACandyABoxAndTheCommandAndNothingElse(t *testing.T) {
 			`{"args":"set"}`:         false,
 			`{"args":["set"],"a":1}`: false,
 		},
+		"section": {
+			`{}`: true,
+			`{"action_concurrency":"auto","action_concurrency_limit":8,"context_ignore":["*.log"],"cache":"ci","daemon":{"dns":{"nameservers":["1.1.1.1"]}}}`: true,
+			`{"action_concurrency":4}`:      true,
+			`{"action_concurrency":"many"}`: false,
+			`{"cache":"disk"}`:              false,
+			`{"daemon":"dns"}`:              false,
+			`{"concurrency":2}`:             false, // it is the section of the kind that builds many boxes
+		},
 	} {
 		def := composed.Value.LookupPath(cue.ParsePath(table + ".candy"))
 		if err := def.Err(); err != nil {

@@ -12,8 +12,9 @@ RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && m
 RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown ada: \"$1\"; }; }; make '/home/ada/x/y' && chown ada: '/home/ada/x/y'"]
 RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv/d' && ln -sfT '/etc/one' '/srv/d/link' && chown -h root: '/srv/d/link'"]
 RUN ["/bin/sh","-c","make() { [ -d \"$1\" ] || { make \"$(dirname \"$1\")\" && mkdir \"$1\" && chown root: \"$1\"; }; }; make '/srv'"]
-ADD --chown=0:0 --chmod=0644 ["https://raw.githubusercontent.com/opencharly/plugin-candy/9f0861eeb49d0ced70182e15fcbfcb0d419f45ef/cmd/serve/main.go","/srv/readme"]
+ADD --chown=0:0 --chmod=0644 --checksum=sha256:ed662f817c9839a1596df335cbc63c02c400ec394b80dd890cf651d96a169d74 ["https://raw.githubusercontent.com/opencharly/plugin-candy/9f0861eeb49d0ced70182e15fcbfcb0d419f45ef/cmd/serve/main.go","/srv/readme"]
 ADD --chown=0:0 --unpack=true ["https://github.com/opencharly/plugin-candy/archive/9f0861eeb49d0ced70182e15fcbfcb0d419f45ef.tar.gz","/srv/tree/"]
+RUN ["/bin/sh","-c","chmod 0750 '/srv/tree'"]
 COPY --chown=0:0 ["file-5","/srv/capable"]
 RUN ["/bin/sh","-c","setcap cap_net_bind_service+ep '/srv/capable'"]
 ENV LITERAL="a \"b\" \$HOME \\n ' c"
@@ -38,7 +39,7 @@ it's $HOME `x` \ "q"
 EOF
 
 --- file-2 0755
-the content of DIGEST
+the content of sha256:3333333333333333333333333333333333333333333333333333333333333333
 --- file-3 0644
 mine
 --- file-4 0644
@@ -74,7 +75,7 @@ sleep infinity
 [program:store]
 command=/usr/libexec/charly/service/store
 autostart=true
-autorestart=
+autorestart=true
 priority=100
 stopasgroup=true
 killasgroup=true

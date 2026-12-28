@@ -13,7 +13,7 @@ import (
 )
 
 // solve builds the image that w wrote on the image in the directory start, and writes it into the directory layout.
-func solve(ctx context.Context, place buildkitdrive.Place, options buildkitdrive.DaemonOptions, w *writer, start, layout string) error {
+func solve(ctx context.Context, place buildkitdrive.Place, how options, w *writer, start, layout string) error {
 	digest, platform, err := imageIn(start)
 	if err != nil {
 		return callerror.Errorf("invalid", "the start artifact: %s", err)
@@ -22,22 +22,19 @@ func solve(ctx context.Context, place buildkitdrive.Place, options buildkitdrive
 	if err := os.WriteFile(file, w.text.Bytes(), 0o600); err != nil {
 		return callerror.Errorf("internal", "%s", err)
 	}
-	daemon, err := place.Ensure(ctx, options)
+	daemon, err := place.Ensure(ctx, how.daemon)
 	if err != nil {
 		return callerror.Errorf("unavailable", "%s", err)
 	}
 	args, err := buildkitdrive.Build{
-		Containerfile: file, Context: w.dir, Addr: daemon.Addr(), Platforms: []string{platform},
+		Containerfile: file, Context: w.dir, Addr: daemon.Addr(), Platforms: []string{platform}, NoCache: how.noCache,
 		OCILayouts: []buildkitdrive.OCILayout{{ID: "start", Dir: start, Digest: digest}},
 	}.DirArgs(layout)
 	if err != nil {
 		return callerror.Errorf("internal", "%s", err)
 	}
 	said, err := place.Run(ctx, "buildctl", args...)
-	switch {
-	case ctx.Err() != nil:
-		return ctx.Err()
-	case err != nil:
+	if err != nil {
 		return callerror.Errorf("internal", "the build failed:\n%s", end(said))
 	}
 	return nil

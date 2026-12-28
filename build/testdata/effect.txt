@@ -16,7 +16,7 @@ ada:x:1234:1234::/home/ada:/bin/bash
 755 ada:ada directory /home/ada/x/y
 755 root:root directory /srv/d
 644 root:root regular file /srv/readme
-755 root:root directory /srv/tree
+750 root:root directory /srv/tree
 644 root:root regular file /srv/heredoc
 644 ada:ada regular file /home/ada/ran
 644 daemon:daemon regular file /tmp/as-daemon

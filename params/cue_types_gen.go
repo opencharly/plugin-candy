@@ -236,4 +236,10 @@ type CandySection struct {
 	Action_concurrency any/* CUE disjunction: (int|string) */ `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
 
 	Action_concurrency_limit spec.Count `yaml:"action_concurrency_limit,omitempty" json:"action_concurrency_limit,omitempty"`
+
+	Context_ignore spec.TextSet `yaml:"context_ignore,omitempty" json:"context_ignore,omitempty"`
+
+	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
+
+	Daemon spec.Opaque `yaml:"daemon,omitempty" json:"daemon,omitempty,omitzero"`
 }
