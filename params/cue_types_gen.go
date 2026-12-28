@@ -29,7 +29,7 @@ type Candy struct {
 
 	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
-	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty,omitzero"`
 
 	Os_override map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
@@ -37,10 +37,11 @@ type Candy struct {
 
 	Module spec.Module `yaml:"module,omitempty" json:"module,omitempty"`
 
-	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
+	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty,omitzero"`
 
-	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
+	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty,omitzero"`
 
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -69,6 +70,7 @@ type Content struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -85,7 +87,7 @@ type Content struct {
 type MountPoint struct {
 	Path spec.GuestPath `yaml:"path,omitempty" json:"path"`
 
-	Lease spec.LeaseModeWord `yaml:"lease,omitempty" json:"lease"`
+	Lease spec.LeaseModeWord `yaml:"lease,omitempty" json:"lease,omitempty"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable"`
 
@@ -121,7 +123,7 @@ type InnerCandy struct {
 
 	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
-	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty,omitzero"`
 
 	Os_override map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
@@ -129,10 +131,11 @@ type InnerCandy struct {
 
 	Module spec.Module `yaml:"module,omitempty" json:"module,omitempty"`
 
-	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
+	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty,omitzero"`
 
-	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
+	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty,omitzero"`
 
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -153,6 +156,7 @@ type CandyFields struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -175,7 +179,7 @@ type CandyFields struct {
 
 	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
-	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+	Provide spec.Provide `yaml:"provide,omitempty" json:"provide,omitempty,omitzero"`
 
 	Os_override map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
@@ -183,9 +187,9 @@ type CandyFields struct {
 
 	Module spec.Module `yaml:"module,omitempty" json:"module,omitempty"`
 
-	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
+	Packaging spec.Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty,omitzero"`
 
-	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
+	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty,omitzero"`
 }
 
 // #BoxFields — the settings of a box's build. Only a candy with `from:` has them.
@@ -225,4 +229,17 @@ type ContentFields struct {
 // #CandySubcommand — the arguments after the word `candy`; the first names the subcommand.
 type CandySubcommand struct {
 	Args []string `yaml:"args,omitempty" json:"args"`
+}
+
+// #CandySection — how this machine builds, in the section `candy` of the local document (D-STORE-15).
+type CandySection struct {
+	Action_concurrency any/* CUE disjunction: (int|string) */ `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
+
+	Action_concurrency_limit spec.Count `yaml:"action_concurrency_limit,omitempty" json:"action_concurrency_limit,omitempty"`
+
+	Context_ignore spec.TextSet `yaml:"context_ignore,omitempty" json:"context_ignore,omitempty"`
+
+	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
+
+	Daemon spec.Opaque `yaml:"daemon,omitempty" json:"daemon,omitempty,omitzero"`
 }

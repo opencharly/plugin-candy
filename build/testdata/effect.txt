@@ -1,0 +1,77 @@
+uid=1234(ada) gid=1234(ada) groups=1234(ada),29(audio),1000(made-here)
+ada:x:1234:1234::/home/ada:/bin/bash
+uid=5(games) gid=60(games) groups=60(games)
+games:x:5:60:games:/usr/games:/usr/sbin/nologin
+uid=9(news) gid=9(news) groups=9(news),1000(made-here)
+news:x:9:9:news:/var/spool/news:/bin/bash
+755 root:root directory /etc/one
+755 root:root directory /etc/one/two
+640 root:root regular file /etc/one/two/content
+755 root:root regular file /usr/local/bin/say it's
+755 ada:ada directory /home/ada/.config
+755 ada:ada directory /home/ada/.config/deep
+644 ada:ada regular file /home/ada/.config/deep/mine
+755 root:root directory /srv/a
+755 root:root directory /srv/a/b
+644 ada:ada regular file /srv/a/b/owned
+755 root:root directory /srv/c
+700 ada:ada directory /srv/c/dir
+755 ada:ada directory /home/ada/x
+755 ada:ada directory /home/ada/x/y
+755 root:root directory /srv/d
+644 root:root regular file /srv/readme
+750 root:root directory /srv/tree
+644 root:root regular file /srv/heredoc
+644 ada:ada regular file /home/ada/ran
+644 daemon:daemon regular file /tmp/as-daemon
+755 root:root regular file /usr/libexec/charly/service/web
+644 root:root regular file /etc/supervisor/conf.d/web.conf
+/etc/one
+it's $HOME `x` \ "q"
+EOF
+#!/bin/sh
+echo $HOME
+root is root with /root
+user is ada ada with /home/ada
+// Command se
+plugin-candy-9f0861eeb49d0ced70182e15fcbfcb0d419f45ef
+/srv/capable cap_net_bind_service=ep
+a "b" $HOME \n ' c
+#!/bin/sh
+export A='it'\''s $x ; #'
+cd '/srv' || exit
+exec sleep infinity ; # it's 100% "fine"
+[program:web]
+command=/usr/libexec/charly/service/web
+autostart=true
+autorestart=unexpected
+priority=101
+stopasgroup=true
+killasgroup=true
+user=ada
+stopwaitsecs=2
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+[program:store]
+command=/usr/libexec/charly/service/store
+autostart=true
+autorestart=true
+priority=100
+stopasgroup=true
+killasgroup=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+store RUNNING
+web RUNNING
+0
+user ada
+entrypoint ["/usr/bin/supervisord" "-n"]
+env ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/first:/opt/second" "LITERAL=a \"b\" $HOME \\n ' c"]
+label ai.opencharly.box "box"
+label ai.opencharly.os "debian"
+label ai.opencharly.step [{"check":"it says \"$HOME\"","phase":"artifact","command":"true"}]
+label example.org/mine stays

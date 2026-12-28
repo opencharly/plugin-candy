@@ -24,6 +24,7 @@ import (
 node: candy: _candy.#Candy
 command: candy: _candy.#CandySubcommand
 content: _candy.#ContentFields
+section: candy: _candy.#CandySection
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 #InnerCandyName: schema.#Name & !~"^(\(strings.Join(_candyField, "|"))|pod|vm)$"
 #Need: {for t, c in schema._capability if c.need != _|_ {
@@ -35,6 +36,7 @@ _candyField: ["description", "from", "step", "on", "require", "need", "use", "pr
 #Provide: {for t, c in schema._capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}}
 #Step: or([for _, a in schema.#StepAlt {a}])
 #DeploymentStep: or([for _, a in schema.#DeploymentStepAlt {a}])
+#LabelStep: or([for _, a in schema.#LabelStepAlt {a}])
 #BuildManager: or([for w, r in schema._manager if r.time == "build" {w}])
 #PackageManager: or(schema._packageManagerWord)
 #DriverWord: or(schema._driverWord)
@@ -53,6 +55,8 @@ func TestTheSchemaTakesACandyABoxAndTheCommandAndNothingElse(t *testing.T) {
 			`{}`:                  false,
 			`{"description":"d","package":["curl","npm:typescript",{"name":"pip:mdformat","config":{"a":1}}]}`:          true,
 			`{"description":"d","package":["curl","curl"]}`:                                                             false,
+			`{"description":"d","package":["pip:demo",{"name":"pip:demo","config":{"test":true}}]}`:                     false,
+			`{"description":"d","var":{"HOME":"/srv"}}`:                                                                 false,
 			`{"description":"d","package":{"curl":{}}}`:                                                                 false,
 			`{"description":"d","mount":{"data":{"path":"~/data"}},"export":{"key":{"path":"/etc/key","mode":"0600"}}}`: true,
 			`{"description":"d","mount":{"data":{"path":"data"}}}`:                                                      false,
@@ -112,6 +116,15 @@ func TestTheSchemaTakesACandyABoxAndTheCommandAndNothingElse(t *testing.T) {
 			`{}`:                     false,
 			`{"args":"set"}`:         false,
 			`{"args":["set"],"a":1}`: false,
+		},
+		"section": {
+			`{}`: true,
+			`{"action_concurrency":"auto","action_concurrency_limit":8,"context_ignore":["*.log"],"cache":"ci","daemon":{"dns":{"nameservers":["1.1.1.1"]}}}`: true,
+			`{"action_concurrency":4}`:      true,
+			`{"action_concurrency":"many"}`: false,
+			`{"cache":"disk"}`:              false,
+			`{"daemon":"dns"}`:              false,
+			`{"concurrency":2}`:             false, // it is the section of the kind that builds many boxes
 		},
 	} {
 		def := composed.Value.LookupPath(cue.ParsePath(table + ".candy"))
