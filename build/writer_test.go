@@ -3,7 +3,6 @@ package build
 import (
 	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -96,6 +95,20 @@ func TestTheContainerfileOfEachAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	systemd := system{manager: "apt", user: "ada", init: "systemd", format: "systemd", unitDir: "/etc/systemd/system"}
+	for _, sys := range []system{systemd, debian} {
+		for _, ir := range []string{
+			`[{"service":{"name":"web","exec":"web --port 80","after":["store"],"user":"daemon","restart":"on_failure","stop_timeout":"1500ms"}}]`,
+			`[{"service":{"name":"store","exec":"store"}}]`,
+			`[{"service":{"name":"web"}}]`,
+		} {
+			text, err := written(t, sys, ir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got += "=== " + sys.init + " " + ir + "\n" + text
+		}
+	}
 	for _, manager := range []spec.PackageManager{"dnf", "pacman", "zypper"} {
 		text, err := written(t, system{manager: manager}, `[{"package_repo":{"name":"tools","url":"https://example.org/tools"}},{"package":{"name":"jq"}},{"package":{"name":"git"}}]`)
 		if err != nil {
@@ -103,19 +116,7 @@ func TestTheContainerfileOfEachAction(t *testing.T) {
 		}
 		got += "=== " + string(manager) + "\n" + text
 	}
-	const file = "testdata/every-action.txt"
-	if flag.Lookup("update").Value.String() == "true" {
-		if err := os.WriteFile(file, []byte(got), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != string(want) {
-		t.Errorf("got\n%s\nwant\n%s", got, want)
-	}
+	Golden(t, "testdata/every-action.txt", got)
 }
 
 func TestEveryWordOfTheIRIsWritten(t *testing.T) {
@@ -141,6 +142,48 @@ func TestEveryWordOfTheIRIsWritten(t *testing.T) {
 	}
 }
 
+// TestAnImageStartsWhatItsBoxSays: the entrypoint of the box goes before that of the init, which an image has for its
+// services only (D-CANDY-3).
+func TestAnImageStartsWhatItsBoxSays(t *testing.T) {
+	const service, none = `[{"service":{"name":"web","exec":"web"}}]`, `[{"env":{"name":"A","value":"a","append":false}}]`
+	own, noStart := debian, debian
+	own.entrypoint, noStart.initStart = []string{"/run-me", "$HOME"}, nil
+	for _, c := range []struct {
+		sys      system
+		ir, want string
+	}{
+		{own, service, `ENTRYPOINT ["/run-me","$HOME"]`}, {own, none, `ENTRYPOINT ["/run-me","$HOME"]`},
+		{debian, service, `ENTRYPOINT ["/usr/bin/supervisord","-n"]`}, {debian, none, ""}, {noStart, service, ""},
+	} {
+		text, err := written(t, c.sys, c.ir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for line := range strings.Lines(text) {
+			if strings.HasPrefix(line, "ENTRYPOINT") {
+				got = append(got, strings.TrimSpace(line))
+			}
+		}
+		if strings.Join(got, "\n") != c.want {
+			t.Errorf("%s with %q: got %q, want %q", c.ir, c.sys.entrypoint, got, c.want)
+		}
+	}
+}
+
+// TestAFileTakesTheScopeOfItsAction unless it has one of its own, and an owner goes before both (D-IR-8).
+func TestAFileTakesTheScopeOfItsAction(t *testing.T) {
+	for ir, want := range map[string]string{
+		`[{"file":{"path":"/a","content":""},"scope":"user"}]`:                                   "--chown=ada ",
+		`[{"file":{"path":"/a","content":"","scope":"system"},"scope":"user"}]`:                  "--chown=0:0 ",
+		`[{"file":{"path":"/a","content":"","scope":"user","owner":"daemon"},"scope":"system"}]`: "--chown=daemon ",
+	} {
+		if got, err := written(t, debian, ir); err != nil || !strings.Contains(got, "COPY "+want) {
+			t.Errorf("%s: got %s, %v, want %s", ir, got, err, want)
+		}
+	}
+}
+
 func TestWhatCannotBeWrittenIsRefused(t *testing.T) {
 	for _, c := range []struct {
 		sys      system
@@ -152,6 +195,7 @@ func TestWhatCannotBeWrittenIsRefused(t *testing.T) {
 		{system{}, `[{"command":{"command":"true","guard":{"creates":"/a"}},"scope":"user"}]`, "names no `base_user`"},
 		{debian, `[{"env":{"name":"A","value":"a\nb","append":false}}]`, "A: the value of a variable of an image is one line"},
 		{system{init: "openrc", format: "openrc", unitDir: "/a"}, `[{"service":{"name":"web","exec":"a"}}]`, `the init openrc has the format "openrc"`},
+		{system{init: "supervisord", format: "supervisord", unitDir: "/a"}, `[{"service":{"name":"web","exec":"a","scope":"user"}}]`, "names no `base_user`"},
 		{system{init: "supervisord", format: "supervisord"}, `[{"service":{"name":"web","exec":"a"}}]`, "names no `unit_dir`"},
 	} {
 		if _, err := written(t, c.sys, c.ir); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -164,12 +208,49 @@ func TestWhatCannotBeWrittenIsRefused(t *testing.T) {
 // an image without it.
 func TestAWordTheWriterDoesNotKnowIsAnError(t *testing.T) {
 	for want, ir := range map[string][]spec.Action{
-		"action 1, file: invalid: /a has no effect": {{"file": map[string]any{"path": "/a", "socket": true}}},
-		"action 2, reboot: invalid: no such action": {{"env": map[string]any{"name": "A", "value": "a"}}, {"reboot": map[string]any{}}},
+		"action 1, file: invalid: /a has no effect":                      {{"file": map[string]any{"path": "/a", "socket": true}}},
+		`action 1, file: strconv.ParseUint: parsing "9": invalid syntax`: {{"file": map[string]any{"path": "/a", "content": "", "mode": "9"}}},
+		"action 2, reboot: invalid: no such action":                      {{"env": map[string]any{"name": "A", "value": "a"}}, {"reboot": map[string]any{}}},
 	} {
 		w := &writer{system: debian, dir: t.TempDir()}
 		if err := w.write(t.Context(), ir); err == nil || err.Error() != want {
 			t.Errorf("got %v, want %s", err, want)
+		}
+	}
+}
+
+func TestAnArchiveWithoutAModeKeepsItsOwn(t *testing.T) {
+	got, err := written(t, debian, `[{"file":{"path":"/srv/tree","extract":{"url":"https://example.org/a.tar.gz"}}}]`)
+	if want := "FROM start\nADD --chown=0:0 --unpack=true [\"https://example.org/a.tar.gz\",\"/srv/tree/\"]\nUSER ada\n"; err != nil || got != want {
+		t.Errorf("got %s, %v, want %s", got, err, want)
+	}
+}
+
+// TestAnActionOfAnotherShapeIsAnError: none of its fields is lost without a word.
+func TestAnActionOfAnotherShapeIsAnError(t *testing.T) {
+	for _, word := range []string{"package", "package_repo", "file", "service", "user", "env", "command"} {
+		w := &writer{system: debian, dir: t.TempDir()}
+		if err := w.write(t.Context(), []spec.Action{{word: "text"}}); err == nil || !strings.HasPrefix(err.Error(), "action 1, "+word+": json: cannot unmarshal") {
+			t.Errorf("%s: got %v", word, err)
+		}
+	}
+}
+
+// TestARepositoryIsNotWrittenWithoutItsKey. TestNodeOfARepository installs from one with its key.
+func TestARepositoryIsNotWrittenWithoutItsKey(t *testing.T) {
+	for address, want := range map[string]string{
+		"https://none.example": "action 1, package_repo: unavailable: no key",
+		"https://page.example": "action 1, package_repo: package_repo tools: the key of https://page.example: it is no OpenPGP public key, or it is cut off",
+	} {
+		w := &writer{system: debian, dir: t.TempDir(), key: func(_ context.Context, asked string) ([]byte, error) {
+			if asked == "https://none.example" {
+				return nil, callerror.Errorf("unavailable", "no key")
+			}
+			return []byte("<html>"), nil
+		}}
+		ir := actions(t, `[{"package_repo":{"name":"tools","url":"https://example.org/debian","gpgkey":"`+address+`"}}]`)
+		if err := w.write(t.Context(), ir); err == nil || err.Error() != want || w.files != 0 {
+			t.Errorf("%s: got %v and %d files", address, err, w.files)
 		}
 	}
 }
@@ -188,6 +269,10 @@ func TestTheSystemIsThatOfTheSource(t *testing.T) {
 		"volume-only":     `{"oci":"data"}`,
 		"unknown-init":    `{"from":"unknown-init-of"}`,
 		"unknown-init-of": `{"oci":"a","os":"half"}`,
+		"own-text":        `{"oci":"a","os":"half","entrypoint":"/run"}`,
+		"unknown-os":      `{"oci":"a","os":"none"}`,
+		"list-os":         `{"oci":"a","os":"list"}`,
+		"list":            `{"package_manager":["apt"]}`,
 		"half":            `{"package_manager":"apt","init":{"container":"nobody","system":"nobody"}}`,
 	}
 	got, err := systemOf(t.Context(), l, "mine")
@@ -196,6 +281,7 @@ func TestTheSystemIsThatOfTheSource(t *testing.T) {
 	}
 	for name, want := range map[spec.Ref]string{
 		"circle": "circle starts from itself", "no-os": "volume-only names no `os`",
+		"own-text": "the entrypoint of own-text: json: cannot", "unknown-os": `no node is named "none"`, "list-os": "list: json: cannot",
 		"unknown-init": `no node is named "nobody"`, "nobody": `no node is named "nobody"`,
 	} {
 		if _, err := systemOf(t.Context(), l, name); err == nil || !strings.Contains(err.Error(), want) {

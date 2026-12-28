@@ -1,6 +1,8 @@
 FROM start
 USER root
 RUN ["/bin/sh","-c","{ getent group audio >/dev/null || groupadd audio; } && { getent group made-here >/dev/null || groupadd made-here; } && if getent passwd ada >/dev/null; then usermod -u 1234 -s '/bin/bash' -a -G audio,made-here ada; else useradd -m -u 1234 -s '/bin/bash' -G audio,made-here ada; fi"]
+RUN ["/bin/sh","-c","if getent passwd games >/dev/null; then :; else useradd -m games; fi"]
+RUN ["/bin/sh","-c","{ getent group made-here >/dev/null || groupadd made-here; } && if getent passwd news >/dev/null; then usermod -s '/bin/bash' -a -G made-here news; else useradd -m -s '/bin/bash' -G made-here news; fi"]
 RUN ["/bin/sh","-c","export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends 'supervisor' 'ca-certificates' 'libcap2-bin' && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb"]
 COPY --chown=0:0 ["file-1","/etc/one/two/content"]
 COPY --chown=0:0 ["file-2","/usr/local/bin/say it\\'s"]
@@ -84,6 +86,112 @@ stdout_logfile_maxbytes=0
 stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 
+=== systemd [{"service":{"name":"web","exec":"web --port 80","after":["store"],"user":"daemon","restart":"on_failure","stop_timeout":"1500ms"}}]
+FROM start
+COPY --chown=0:0 ["file-1","/usr/libexec/charly/service/web"]
+COPY --chown=0:0 ["file-2","/etc/systemd/system/web.service"]
+USER root
+RUN ["/bin/sh","-c","systemctl enable web.service"]
+USER ada
+--- file-1 0755
+#!/bin/sh
+web --port 80
+
+--- file-2 0644
+[Unit]
+Description=web
+After=store.service
+
+[Service]
+ExecStart=/usr/libexec/charly/service/web
+Restart=on-failure
+User=daemon
+TimeoutStopSec=1500ms
+
+[Install]
+WantedBy=multi-user.target
+
+=== systemd [{"service":{"name":"store","exec":"store"}}]
+FROM start
+COPY --chown=0:0 ["file-1","/usr/libexec/charly/service/store"]
+COPY --chown=0:0 ["file-2","/etc/systemd/system/store.service"]
+USER root
+RUN ["/bin/sh","-c","systemctl enable store.service"]
+USER ada
+--- file-1 0755
+#!/bin/sh
+store
+
+--- file-2 0644
+[Unit]
+Description=store
+
+[Service]
+ExecStart=/usr/libexec/charly/service/store
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+
+=== systemd [{"service":{"name":"web"}}]
+FROM start
+USER root
+RUN ["/bin/sh","-c","systemctl enable web.service"]
+USER ada
+=== supervisord [{"service":{"name":"web","exec":"web --port 80","after":["store"],"user":"daemon","restart":"on_failure","stop_timeout":"1500ms"}}]
+FROM start
+COPY --chown=0:0 ["file-1","/usr/libexec/charly/service/web"]
+COPY --chown=0:0 ["file-2","/etc/supervisor/conf.d/web.conf"]
+ENTRYPOINT ["/usr/bin/supervisord","-n"]
+USER ada
+--- file-1 0755
+#!/bin/sh
+web --port 80
+
+--- file-2 0644
+[program:web]
+command=/usr/libexec/charly/service/web
+autostart=true
+autorestart=unexpected
+priority=101
+stopasgroup=true
+killasgroup=true
+user=daemon
+stopwaitsecs=2
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+=== supervisord [{"service":{"name":"store","exec":"store"}}]
+FROM start
+COPY --chown=0:0 ["file-1","/usr/libexec/charly/service/store"]
+COPY --chown=0:0 ["file-2","/etc/supervisor/conf.d/store.conf"]
+ENTRYPOINT ["/usr/bin/supervisord","-n"]
+USER ada
+--- file-1 0755
+#!/bin/sh
+store
+
+--- file-2 0644
+[program:store]
+command=/usr/libexec/charly/service/store
+autostart=true
+autorestart=true
+priority=100
+stopasgroup=true
+killasgroup=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+=== supervisord [{"service":{"name":"web"}}]
+FROM start
+USER root
+RUN ["/bin/sh","-c","[ -e '/etc/supervisor/conf.d/web.conf' ] || { echo 'the service web has no exec, and the image has no definition of it' >&2; exit 1; }"]
+ENTRYPOINT ["/usr/bin/supervisord","-n"]
+USER ada
 === dnf
 FROM start
 COPY --chown=0:0 ["file-1","/etc/yum.repos.d/charly-tools.repo"]

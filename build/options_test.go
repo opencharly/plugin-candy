@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -42,9 +43,90 @@ func TestTheSectionSaysHowTheMachineBuilds(t *testing.T) {
 			t.Errorf("%v: got %+v, %v", c.section, got, err)
 		}
 	}
+	if _, err := optionsOf(t.Context(), machine{section: spec.Opaque{"cache": 1.0}}); err == nil {
+		t.Error("a cache that is a number is taken")
+	}
 	for _, place := range []string{"image", "registry", "ci"} {
 		if _, err := optionsOf(t.Context(), machine{section: spec.Opaque{"cache": place}}); err == nil || !strings.Contains(err.Error(), `cannot be kept in "`+place+`" yet`) {
 			t.Errorf("%s: got %v", place, err)
+		}
+	}
+}
+
+// nothing is a core that answers each request without a value.
+type nothing struct{ load }
+
+func (nothing) Get(context.Context, spec.StoreKeyWire) (spec.StoreValueWire, error) {
+	return spec.StoreValueWire{}, nil
+}
+
+func TestAMachineWithoutTheSectionBuildsWithTheDefaults(t *testing.T) {
+	if got, err := optionsOf(t.Context(), nothing{}); err != nil || !reflect.DeepEqual(got, options{}) {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}
+
+// halfCore answers what a build asks for, but the one request that is named fails, or its answer has no value.
+type halfCore struct {
+	load
+	dir, fails string
+}
+
+func (c halfCore) Get(_ context.Context, key spec.StoreKeyWire) (spec.StoreValueWire, error) {
+	content := spec.Base64("")
+	name, value := "content", spec.StoreValueWire{Content: &content}
+	switch {
+	case key.Artifact != "":
+		name, value = "artifact", spec.StoreValueWire{Artifact: spec.Directory(c.dir)}
+	case key.HostPath != "":
+		name, value = "host_path", spec.StoreValueWire{HostPath: spec.Directory(c.dir)}
+	case key.Config != nil:
+		name, value = "config", spec.StoreValueWire{}
+	}
+	switch c.fails {
+	case name:
+		return spec.StoreValueWire{}, callerror.Errorf("unavailable", "no %s", name)
+	case "no value of " + name:
+		return spec.StoreValueWire{}, nil
+	}
+	return value, nil
+}
+
+// TestABuildEndsWithWhatItIsMissing before a daemon starts, and leaves nothing on the disk.
+func TestABuildEndsWithWhatItIsMissing(t *testing.T) {
+	in := spec.BuildInput{Identity: "box", Form: "image", Start: spec.WireArtifactRef{Form: "image", Digest: "sha256:1"},
+		Ir: actions(t, `[{"file":{"path":"/a","copy":"`+copied+`"}}]`)}
+	for fails, want := range map[string]string{
+		"artifact":            "unavailable: no artifact",
+		"host_path":           "unavailable: no host_path",
+		"config":              "unavailable: no config",
+		"content":             "action 1, file: unavailable: no content",
+		"no value of content": "action 1, file: not_found: the store has no content " + copied,
+		"the start artifact":  "invalid: the start artifact: open ",
+		"disk":                "internal: mkdir ",
+		"box":                 `invalid: no node is named "box"`,
+	} {
+		c := halfCore{fails: fails, dir: t.TempDir(), load: load{
+			"box": `{"oci":"debian","os":"debian"}`, "debian": `{"package_manager":"apt","init":{"container":"i"}}`, "i": `{}`,
+		}}
+		delete(c.load, fails)
+		if fails == "disk" {
+			c.dir = filepath.Join(c.dir, "file")
+			if err := os.WriteFile(c.dir, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := image(t.Context(), c, in); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: got %v, want %s", fails, err, want)
+		}
+		err := filepath.WalkDir(c.dir, func(at string, _ os.DirEntry, err error) error {
+			if strings.HasPrefix(filepath.Base(at), "build-") {
+				t.Errorf("%s: %s is left", fails, at)
+			}
+			return err
+		})
+		if err != nil {
+			t.Error(err)
 		}
 	}
 }
@@ -78,6 +160,9 @@ func TestAKeyIsReadWhole(t *testing.T) {
 		switch r.URL.Path {
 		case "/key":
 			_, _ = w.Write(make([]byte, maxKey))
+		case "/cut":
+			w.Header().Set("Content-Length", "2")
+			_, _ = w.Write([]byte("k"))
 		case "/long":
 			_, _ = w.Write(make([]byte, maxKey+1))
 		default:
@@ -85,15 +170,20 @@ func TestAKeyIsReadWhole(t *testing.T) {
 		}
 	}))
 	defer server.Close()
+	gone := httptest.NewServer(nil)
+	gone.Close()
 	if key, err := fetch(t.Context(), server.URL+"/key"); err != nil || len(key) != maxKey {
 		t.Errorf("got %d bytes, %v", len(key), err)
 	}
-	for path, want := range map[string]error{
-		"/long": callerror.Errorf("invalid", "%s/long is no key: it has more than %d bytes", server.URL, maxKey),
-		"/none": callerror.Errorf("unavailable", "%s/none answers 404 Not Found", server.URL),
+	for address, want := range map[string]string{
+		server.URL + "/long": fmt.Sprintf("invalid: %s/long is no key: it has more than %d bytes", server.URL, maxKey),
+		server.URL + "/none": "unavailable: " + server.URL + "/none answers 404 Not Found",
+		server.URL + "/cut":  "unavailable: " + server.URL + "/cut: unexpected EOF",
+		gone.URL:             "unavailable: Get ",
+		"://":                "invalid: parse ",
 	} {
-		if _, err := fetch(t.Context(), server.URL+path); err == nil || err.Error() != want.Error() {
-			t.Errorf("%s: got %v, want %v", path, err, want)
+		if _, err := fetch(t.Context(), address); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: got %v, want %s", address, err, want)
 		}
 	}
 }
@@ -106,6 +196,37 @@ func TestAStartArtifactIsOneImage(t *testing.T) {
 		}
 		if _, _, err := imageIn(dir); err == nil || err.Error() != fmt.Sprintf("it holds %d images, not one", count) {
 			t.Errorf("%d images: got %v", count, err)
+		}
+	}
+}
+
+func TestAStartArtifactNamesItsPlatform(t *testing.T) {
+	for config, want := range map[string]string{
+		`{"os":"linux","architecture":"amd64"}`:              "linux/amd64",
+		`{"os":"linux","architecture":"arm","variant":"v7"}`: "linux/arm/v7",
+	} {
+		dir := t.TempDir()
+		for name, text := range map[string]string{
+			"index.json": `{"manifests":[{"digest":"sha256:1"}]}`, "blobs/sha256/1": `{"config":{"digest":"sha256:2"}}`, "blobs/sha256/2": config,
+		} {
+			at := filepath.Join(dir, name)
+			if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(at, []byte(text), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if digest, platform, err := imageIn(dir); err != nil || digest != "sha256:1" || platform != want {
+			t.Errorf("got %s, %s, %v, want %s", digest, platform, err, want)
+		}
+		for _, name := range []string{"blobs/sha256/2", "blobs/sha256/1"} {
+			if err := os.Remove(filepath.Join(dir, name)); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := imageIn(dir); err == nil || !strings.Contains(err.Error(), name) {
+				t.Errorf("without %s: got %v", name, err)
+			}
 		}
 	}
 }

@@ -135,7 +135,7 @@ func levels(ir []spec.Action) map[string]int {
 	after := map[string][]string{}
 	for _, action := range ir {
 		var s spec.ActionService
-		if action["service"] != nil && decode(action["service"], &s) == nil {
+		if decode(action["service"], &s) == nil {
 			after[string(s.Name)] = texts(s.After)
 		}
 	}

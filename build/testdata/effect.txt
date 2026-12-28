@@ -1,5 +1,9 @@
 uid=1234(ada) gid=1234(ada) groups=1234(ada),29(audio),1000(made-here)
 ada:x:1234:1234::/home/ada:/bin/bash
+uid=5(games) gid=60(games) groups=60(games)
+games:x:5:60:games:/usr/games:/usr/sbin/nologin
+uid=9(news) gid=9(news) groups=9(news),1000(made-here)
+news:x:9:9:news:/var/spool/news:/bin/bash
 755 root:root directory /etc/one
 755 root:root directory /etc/one/two
 640 root:root regular file /etc/one/two/content

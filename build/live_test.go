@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	row "github.com/opencharly/plugin-candy/build"
 	"github.com/opencharly/sdk/buildkitdrive"
 	"github.com/opencharly/sdk/plugintest"
 	"github.com/opencharly/sdk/storekit"
@@ -180,7 +181,11 @@ func (c *core) end(t *testing.T, base string) {
 	if err := syscall.Kill(child, syscall.SIGTERM); err != nil {
 		t.Error(err)
 	}
-	for syscall.Kill(child, 0) == nil { // it writes until it ends
+	for last := time.Now().Add(time.Minute); syscall.Kill(child, 0) == nil; { // it writes until it ends
+		if time.Now().After(last) {
+			t.Errorf("the daemon %d has not ended, and %s is left", child, base)
+			return
+		}
 		time.Sleep(20 * time.Millisecond)
 	}
 	if out, err := c.place.Run(context.Background(), "rootlesskit", "rm", "-rf", base); err != nil {
@@ -249,7 +254,7 @@ func TestAnImageHasTheEffectOfEachAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden(t, "testdata/effect.txt", string(got)+config)
+	row.Golden(t, "testdata/effect.txt", string(got)+config)
 }
 
 func configOf(t *testing.T, image string) (digest, runs string) {

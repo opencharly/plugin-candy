@@ -1,5 +1,7 @@
 [
   {"user": {"name": "ada", "uid": 1234, "group": ["audio", "made-here"], "shell": "/bin/bash"}},
+  {"user": {"name": "games"}},
+  {"user": {"name": "news", "group": ["made-here"], "shell": "/bin/bash"}},
   {"package": {"name": "supervisor"}},
   {"package": {"name": "ca-certificates"}},
   {"package": {"name": "libcap2-bin"}},

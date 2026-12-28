@@ -96,8 +96,5 @@ func decode(value, into any) error {
 
 // beside is what the node at calls name, as the load names it.
 func beside(at spec.Ref, name string) spec.Ref {
-	if cut := strings.LastIndex(string(at), "."); cut >= 0 {
-		return at[:cut+1] + spec.Ref(name)
-	}
-	return spec.Ref(name)
+	return at[:strings.LastIndex(string(at), ".")+1] + spec.Ref(name)
 }

@@ -55,9 +55,6 @@ func optionsOf(ctx context.Context, core Core) (options, error) {
 // daemonOf takes over the build daemon's own settings, which have the names of its configuration file. The table
 // `worker.oci` is the one the sdk writes, so each of its settings is an option there; every other table is added.
 func daemonOf(own map[string]any, to *buildkitdrive.DaemonOptions) error {
-	if len(own) == 0 {
-		return nil
-	}
 	var worker struct {
 		Oci struct {
 			Snapshotter, ReservedSpace, MaxUsedSpace, MinFreeSpace string

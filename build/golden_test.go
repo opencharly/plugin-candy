@@ -1,4 +1,4 @@
-package build_test
+package build
 
 import (
 	"flag"
@@ -8,7 +8,8 @@ import (
 
 var update = flag.Bool("update", false, "write what the tests see into testdata")
 
-func golden(t *testing.T, file, got string) {
+// Golden compares what a test got with a file of testdata.
+func Golden(t *testing.T, file, got string) {
 	t.Helper()
 	if *update {
 		if err := os.WriteFile(file, []byte(got), 0o644); err != nil {
