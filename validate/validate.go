@@ -17,7 +17,7 @@ var supplied = map[string]string{"HOME": "/home/user", "USER": "user", "UID": "1
 
 var variable = regexp.MustCompile(`\$\{([A-Z_][A-Z0-9_]*)\}`)
 
-// Candy checks a candy or a box, and every candy inside it: it has substance (D-VAL-8), and its paths and
+// Candy checks a candy or a box, and every candy inside it: it has substance (D-VAL-8), and its paths, env values and
 // download URLs name variables it has (D-VAL-26).
 func Candy(_ context.Context, node spec.ValidateInput) ([]string, error) {
 	return candy("", node.Body), nil
@@ -149,7 +149,18 @@ func paths(at, key string, content map[string]any, v variablesOf) []string {
 			}
 		}
 	})
-	each("service", func(at string, entry map[string]any) { path(at, entry, "working_dir", "skill_dir", "agent_dir") })
+	each("service", func(at string, entry map[string]any) {
+		path(at, entry, "working_dir", "skill_dir", "agent_dir")
+		values := texts(entry["env"])
+		for _, name := range slices.Sorted(maps.Keys(values)) {
+			check(at+".env."+name, values[name], false)
+		}
+	})
+	provided := mapping(mapping(content["provide"])["env"])
+	for _, name := range slices.Sorted(maps.Keys(provided)) {
+		text, _ := mapping(provided[name])["value"].(string)
+		check("provide.env."+name+".value", text, false)
+	}
 	each("user", func(at string, entry map[string]any) { path(at, entry, "shell") })
 	each("export", func(at string, entry map[string]any) { path(at, entry, "path") })
 	appended, _ := content["path_append"].([]any)
