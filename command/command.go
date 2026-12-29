@@ -16,6 +16,7 @@ import (
 
 	"github.com/opencharly/sdk"
 	"github.com/opencharly/sdk/kit"
+	"github.com/opencharly/sdk/yamledit"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
@@ -258,7 +259,7 @@ func (d *document) list(tree *yaml.Node, path string) (*yaml.Node, error) {
 
 // extend adds the values to the list at the path.
 func (d *document) extend(path string, values []string) error {
-	out, err := kit.EditYAML(d.data, func(tree *yaml.Node) error {
+	out, err := yamledit.Edit(d.data, func(tree *yaml.Node) error {
 		list, err := d.list(tree, path)
 		if err != nil {
 			return err
