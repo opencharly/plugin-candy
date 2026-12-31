@@ -12,7 +12,7 @@ import (
 )
 
 // scriptDir has the start script of each service. A script says the command, its environment and its directory in the
-// one language every init can start, so no unit file has to quote them (D-CANDY-3).
+// one language every init can start, so no unit file has to quote them (D-CANDYBOX-5).
 const scriptDir = "/usr/libexec/charly/service/"
 
 // unit is what a service file says beside its script.

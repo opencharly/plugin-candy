@@ -155,7 +155,7 @@ type document struct {
 	keys []string // from the document's root to the body
 }
 
-// find asks core where the project's documents write the candy (D-PROTO-17).
+// find asks core where the project's documents write the candy (D-CANDYBOX-7).
 func find(ctx context.Context, c sdk.Command, name string) (*document, error) {
 	if c.RepoRoot == "" {
 		return nil, fmt.Errorf("%s is not in a project: no charly.yml with repo: in it or above it", c.Directory)

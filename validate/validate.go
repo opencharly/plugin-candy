@@ -12,13 +12,13 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// supplied names the variables charly supplies, each with a value of the form it has (D-SCH-7).
+// supplied names the variables charly supplies, each with a value of the form it has (D-CANDYBOX-2).
 var supplied = map[string]string{"HOME": "/home/user", "USER": "user", "UID": "1000", "GID": "1000", "ARCH": "amd64", "BUILD_ARCH": "x86_64"}
 
 var variable = regexp.MustCompile(`\$\{([A-Z_][A-Z0-9_]*)\}`)
 
-// Candy checks a candy or a box, and every candy inside it: it has substance (D-VAL-8), and its paths, env values and
-// download URLs name variables it has (D-VAL-26).
+// Candy checks a candy or a box, and every candy inside it: it has substance (D-CANDYBOX-3), and its paths, env values and
+// download URLs name variables it has (D-CANDYBOX-3).
 func Candy(_ context.Context, node spec.ValidateInput) ([]string, error) {
 	return candy("", node.Body), nil
 }
@@ -110,7 +110,7 @@ func paths(at, key string, content map[string]any, v variablesOf) []string {
 		if !isPath || strings.HasPrefix(text, "/") {
 			return
 		}
-		// A path that does not start with `/` starts with a variable, whose value does (D-SCH-7).
+		// A path that does not start with `/` starts with a variable, whose value does (D-CANDYBOX-3).
 		first := variable.FindStringSubmatch(text)
 		if first == nil || !strings.HasPrefix(text, first[0]) {
 			broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute (D-VAL-26)", at, field, text))

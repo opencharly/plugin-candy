@@ -13,7 +13,7 @@ import (
 
 const labelPrefix = "ai.opencharly."
 
-// label gives the one image of the layout the labels, and takes those of the image it started from away (D-CANDY-8). It
+// label gives the one image of the layout the labels, and takes those of the image it started from away (D-CANDYBOX-4). It
 // comes after the build: a Containerfile can remove no label, and no layer depends on them.
 func label(layout string, labels spec.Labels) error {
 	index := filepath.Join(layout, "index.json")

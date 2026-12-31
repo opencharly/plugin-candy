@@ -7,7 +7,7 @@ import (
 )
 
 // #Candy — a candy, or a box when it says what it starts from. It is closed: a runtime setting or an unknown
-// field is an error (D-HW-5, D-SCH-5).
+// field is an error (D-CANDYBOX-1).
 type Candy struct {
 	Description spec.Text `yaml:"description,omitempty" json:"description"`
 
@@ -41,7 +41,7 @@ type Candy struct {
 
 	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty,omitzero"`
 
-	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-CANDYBOX-2)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -55,7 +55,7 @@ type Candy struct {
 	From spec.Ref `yaml:"from,omitempty" json:"from,omitempty"`
 }
 
-// D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+// D-CANDYBOX-2: a candy's parameter is a bounded choice, so its entry carries `one_of`.
 type CandyNeed map[string]any /* CUE top */
 
 type CandyUse map[string]any /* CUE top */
@@ -70,7 +70,7 @@ type Content struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
-	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-CANDYBOX-2)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -83,7 +83,7 @@ type Content struct {
 }
 
 // #MountPoint — a place in the box where a volume is mounted: the lease mode a writer takes, whether this box
-// writes it, and how its volume is filled. Which volume it is, is the deployment's (D-VOL-1).
+// writes it, and how its volume is filled. Which volume it is, is the deployment's (D-CANDYBOX-2).
 type MountPoint struct {
 	Path spec.GuestPath `yaml:"path,omitempty" json:"path"`
 
@@ -101,7 +101,7 @@ type Export struct {
 	Mode spec.FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 }
 
-// #InnerCandy — a candy inside a candy. It has no `from`: an inner candy never starts a stack (D-CANDY-2).
+// #InnerCandy — a candy inside a candy. It has no `from`: an inner candy never starts a stack (D-CANDYBOX-1).
 type InnerCandy struct {
 	Description spec.Text `yaml:"description,omitempty" json:"description"`
 
@@ -135,7 +135,7 @@ type InnerCandy struct {
 
 	Default spec.NodeDefault `yaml:"default,omitempty" json:"default,omitempty,omitzero"`
 
-	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-CANDYBOX-2)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -156,7 +156,7 @@ type CandyFields struct {
 
 	Path_append []spec.AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
-	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-CANDYBOX-2)
 	Var map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	Service map[string]spec.Service `yaml:"service,omitempty" json:"service,omitempty"`
@@ -231,7 +231,7 @@ type CandySubcommand struct {
 	Args []string `yaml:"args,omitempty" json:"args"`
 }
 
-// #CandySection — how this machine builds, in the section `candy` of the local document (D-STORE-15).
+// #CandySection — how this machine builds, in the section `candy` of the local document (D-CANDYBOX-6).
 type CandySection struct {
 	Action_concurrency any/* CUE disjunction: (int|string) */ `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
 

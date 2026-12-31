@@ -76,7 +76,7 @@ func params(ctx context.Context, c sdk.Command, args []string) error {
 	return say(c.Stdout, "wrote %s", file)
 }
 
-// within is the path the person typed, which is relative to the directory they typed it in (D-PROTO-16).
+// within is the path the person typed, which is relative to the directory they typed it in (D-CANDYBOX-7).
 func within(directory, path string) string {
 	if filepath.IsAbs(path) {
 		return path
