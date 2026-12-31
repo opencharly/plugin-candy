@@ -32,7 +32,7 @@ func TestTheRunningPluginHoldsACandyToItsRules(t *testing.T) {
 	plugin := plugintest.Start(t, "./cmd/serve", nil)
 	in := spec.ValidateInput{Identity: "tool", Body: spec.Opaque{"description": "d"}, Reference: map[string]spec.Ref{}, Repo_root: "/repo", Node: map[string]spec.KindNode{}, Stack: map[string][]spec.Ref{}}
 	got, failed := plugintest.Validate(t.Context(), t, plugin, "candy", in)
-	if failed != "" || len(got) != 1 || !strings.Contains(got[0].Message, "D-VAL-8") {
+	if failed != "" || len(got) != 1 || !strings.Contains(got[0].Message, "D-CANDYBOX-3") {
 		t.Errorf("%+v, %q", got, failed)
 	}
 	in.Body["package"] = []any{"jq"}

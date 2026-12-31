@@ -11,7 +11,7 @@ import "github.com/opencharly/spec/schema"
 #Candy: {
 	#CandyFields...
 	from?: schema.#Ref @ref(source, box, pod, vm)
-	if from != _|_ {#BoxFields...} // D-CANDY-1
+	if from != _|_ {#BoxFields...} // D-CANDYBOX-1
 	[schema.#InnerCandyName]: #InnerCandy
 }
 
@@ -22,28 +22,28 @@ import "github.com/opencharly/spec/schema"
 }
 
 #CandyFields: {
-	description!: schema.#Text                                          // D-KIND-3
+	description!: schema.#Text                                          // D-CANDYBOX-1
 	step?:        [...schema.#Step]
-	on?:          [...schema.#CheckOn] & list.UniqueItems()             // D-CHK-1: the deployments its checks run on, each realized as a check instance (D-CHK-2)
-	require?:     schema.#RefSet @ref(candy)                            // D-CANDY-2: candies only, by reference
+	on?:          [...schema.#CheckOn] & list.UniqueItems()             // the deployments its checks run on, each realized as a check instance (D-CANDYBOX-1)
+	require?:     schema.#RefSet @ref(candy)                            // D-CANDYBOX-1: candies only, by reference
 	need?:        #CandyNeed
 	use?:         #CandyUse
 	provide?:     schema.#Provide
 	#Content...
 	os_override?: {[schema.#Name]: #Content}      // per `os` family or node; the most specific key wins
-	alias?:       {[schema.#Name]: schema.#Alias} // D-CANDY-12: host names for commands of a deployment of the box
+	alias?:       {[schema.#Name]: schema.#Alias} // D-CANDYBOX-1: host names for commands of a deployment of the box
 	module?:      schema.#Module                  // a plugin candy
 	packaging?:   schema.#Packaging
-	default?:     schema.#NodeDefault             // what applies to the deployments made from a box that composes it (D-DEF-2)
+	default?:     schema.#NodeDefault             // what applies to the deployments made from a box that composes it (D-CANDYBOX-1)
 }
 
 // #BoxFields — the settings of a box's build. Only a candy with `from:` has them.
 #BoxFields: {
 	platform?:   [...or(_platformWord)] & list.UniqueItems()
-	build_with?: {[schema.#BuildManager]: schema.#Ref} @ref(builder) // D-IR-7: only a build-time manager has a builder
+	build_with?: {[schema.#BuildManager]: schema.#Ref} @ref(builder) // only a build-time manager has a builder (D-CANDYBOX-1)
 	entrypoint?: [...schema.#Text]
 	tag?:        #ImageTag
-	capture?:    schema.#CaptureWord                                 // D-CAPTURE-4: what a capture takes
+	capture?:    schema.#CaptureWord                                 // D-CANDYBOX-1: what a capture takes
 }
 
 _platform: [schema.#Word]: schema.#NativeRow
@@ -59,4 +59,4 @@ _platformWord: [for w, _ in _platform {w}]
 #CandyParameterUse:  {schema.#ParameterUse..., one_of!: schema.#TextSet}
 
 // #ContentFields — content dependency fields shared with local.
-#ContentFields: {require?: schema.#RefSet @ref(candy)} // D-DEP-2
+#ContentFields: {require?: schema.#RefSet @ref(candy)} // D-CANDYBOX-1

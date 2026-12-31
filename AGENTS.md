@@ -3,7 +3,8 @@
 > The org rulebook is the umbrella [`AGENTS.md`](https://github.com/opencharly/opencharly/blob/main/AGENTS.md)
 > (opencharly/opencharly). It governs this repo. This file adds the rules only this repo has; read
 > the org rulebook first. The D-numbers are rows of the umbrella's
-> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md).
+> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md), and the `candy` word's of this
+> repository's [`DESIGN.md`](DESIGN.md).
 
 ## C0 for this repo
 
@@ -14,8 +15,8 @@
 
 ## The schema is the one source of a candy's body
 
-*Enforces: C4 (D-SCH-3, D-SCH-11, D-CANDY-1).* **When:** you add, change or remove a field of a candy or a
-box. **Do:** edit the definition in `schema/` as `DESIGN.cue` has it: `candy.cue` for the candy, the box and
+*Enforces: C4 (D-CANDYBOX-1).* **When:** you add, change or remove a field of a candy or a
+box. **Do:** edit the definition in `schema/`, as this repository's `DESIGN.md` holds the rules: `candy.cue` for the candy, the box and
 the inner candy, `content.cue` for what a candy installs. Take a shape another module uses too from `spec`,
 and a shape core composes, such as `#Need` or `#Step`, by its placeholder there. Add the name of a new field
 to `_candyField` in `schema_test.go`, as core has it: no inner candy can be called like a field. Then write
@@ -25,14 +26,14 @@ document the change accepts and one it refuses, and `go test ./...` passes. *Det
 
 ## A box is a candy with `from:`
 
-*Enforces: C3 (D-CANDY-1, D-CANDY-2).* **When:** a field makes sense only for something that is built.
+*Enforces: C3 (D-CANDYBOX-1).* **When:** a field makes sense only for something that is built.
 **Do:** put it in `#BoxFields` in `schema/candy.cue`, and its name in `_candyField` too, so that a candy
 without `from:` and an inner candy refuse it. **Done when:** `schema_test.go` refuses it in both. *Detail:*
 `/charly-image:layer`.
 
 ## Each action of the IR, the list of actions core makes of a stack, is written in one place
 
-*Enforces: C8 (D-IR-3).* **When:** the IR gets an action, or an action gets another effect. **Do:** write it in
+*Enforces: C8 (D-CANDYBOX-5).* **When:** the IR gets an action, or an action gets another effect. **Do:** write it in
 `build/writer.go`, add it to `build/testdata/every-action.json`, and what it leaves in the image to
 `build/testdata/probe.sh`. Then write both golden files again with `go test ./build -update`, on a host with
 `buildkitd`, `buildctl` and `rootlesskit`, and read the difference. **Done when:** `every-action.txt` has the lines of

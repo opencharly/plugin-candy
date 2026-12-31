@@ -79,7 +79,7 @@ func written(t *testing.T, sys system, ir string) (string, error) {
 
 var debian = system{manager: "apt", user: "ada", init: "supervisord", format: "supervisord", unitDir: "/etc/supervisor/conf.d", initStart: []string{"/usr/bin/supervisord", "-n"}}
 
-// TestTheContainerfileOfEachAction holds the text of the IR that TestAnImageHasTheEffectOfEachAction builds (D-IR-3).
+// TestTheContainerfileOfEachAction holds the text of the IR that TestAnImageHasTheEffectOfEachAction builds (D-CANDYBOX-5).
 // The content of the copied file differs: only that test has a store.
 func TestTheContainerfileOfEachAction(t *testing.T) {
 	got, err := written(t, debian, everyAction(t))
