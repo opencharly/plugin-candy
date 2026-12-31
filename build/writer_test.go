@@ -134,7 +134,7 @@ func TestEveryWordOfTheIRIsWritten(t *testing.T) {
 }
 
 // TestAnImageStartsWhatItsBoxSays: the entrypoint of the box goes before that of the init, which an image has for its
-// services only (D-CANDY-3).
+// services only (D-CANDYBOX-5).
 func TestAnImageStartsWhatItsBoxSays(t *testing.T) {
 	const service, none = `[{"service":{"name":"web","exec":"web"}}]`, `[{"env":{"name":"A","value":"a","append":false}}]`
 	own, noStart := debian, debian
@@ -162,7 +162,7 @@ func TestAnImageStartsWhatItsBoxSays(t *testing.T) {
 	}
 }
 
-// TestAFileTakesTheScopeOfItsAction unless it has one of its own, and an owner goes before both (D-IR-8).
+// TestAFileTakesTheScopeOfItsAction unless it has one of its own, and an owner goes before both.
 func TestAFileTakesTheScopeOfItsAction(t *testing.T) {
 	for ir, want := range map[string]string{
 		`[{"file":{"path":"/a","content":""},"scope":"user"}]`:                                   "--chown=ada ",

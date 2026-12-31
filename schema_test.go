@@ -10,7 +10,7 @@ import (
 	"github.com/opencharly/spec/schemacompose"
 )
 
-// document is what core composes from the registry (D-SCH-12), with the rows of the types spec ships. An
+// document is what core composes from the registry, with the rows of the types spec ships. An
 // inner candy never has the name of a kind, here for the two of a deployment, or of a candy's field.
 const document = `package document
 
@@ -102,7 +102,7 @@ func TestTheSchemaTakesACandyABoxAndTheCommandAndNothingElse(t *testing.T) {
 			`{"description":"d","jq":{"description":"i","tag":"v1"}}`:                                  false,
 			`{"description":"d","vm":{"description":"i"}}`:                                             false,
 
-			// The candy of a plugin (D-PLUG-1).
+			// The candy of a plugin.
 			`{"description":"d","module":"github.com/o/plugin-lamp","provide":{"kind":{"lamp":{}},"subcommand":{"lamp":{}}}}`: true,
 			`{"description":"d","module":"plugin-lamp"}`:                                             false,
 			`{"description":"d","module":"github.com/o/plugin-lamp","provide":{"role":{"lamp":{}}}}`: false,

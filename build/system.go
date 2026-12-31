@@ -8,7 +8,7 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// system is what the `os` of the stack's source says of the image (D-SRC-2), and what the box itself says.
+// system is what the `os` of the stack's source says of the image (D-CANDYBOX-5), and what the box itself says.
 type system struct {
 	manager    spec.PackageManager
 	user       string // the box's user; empty where the image has none beside root
@@ -19,7 +19,7 @@ type system struct {
 	initStart  []string // the command of the init
 }
 
-// systemOf reads it from the input, which holds all of it (D-FORM-2).
+// systemOf reads it from the input, which holds all of it.
 func systemOf(in spec.BuildInput) (system, error) {
 	var os spec.Os
 	var init struct {

@@ -21,8 +21,8 @@ type options struct {
 	noCache bool
 }
 
-// optionsOf reads the section `candy` of the local document (D-STORE-15). Its `context_ignore` needs no code: a build
-// context has the files an action names by digest (D-IR-9), and no other.
+// optionsOf reads the section `candy` of the local document (D-CANDYBOX-6). Its `context_ignore` needs no code: a build
+// context has the files an action names by digest, and no other.
 func optionsOf(ctx context.Context, core Core) (options, error) {
 	var o options
 	got, err := core.Get(ctx, spec.StoreKeyWire{Config: &struct{}{}})

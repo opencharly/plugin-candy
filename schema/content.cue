@@ -9,7 +9,7 @@ import "github.com/opencharly/spec/schema"
 	package_repo?: {[schema.#Name]: schema.#PackageRepo}
 	file?:         {[schema.#AbsPath]: schema.#File}
 	path_append?:  [...schema.#AbsPath]
-	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-SCH-7)
+	// the candy's variables, for `${NAME}` in a step, a path or a download URL, and never a name charly supplies (D-CANDYBOX-2)
 	var?: {[=~"^[A-Z_][A-Z0-9_]*$" & !~"^(HOME|USER|UID|GID|ARCH|BUILD_ARCH)$"]: string}
 	service?:      {[schema.#Name]: schema.#Service}
 	user?:         {[schema.#Name]: schema.#User}
@@ -18,7 +18,7 @@ import "github.com/opencharly/spec/schema"
 }
 
 // #MountPoint — a place in the box where a volume is mounted: the lease mode a writer takes, whether this box
-// writes it, and how its volume is filled. Which volume it is, is the deployment's (D-VOL-1).
+// writes it, and how its volume is filled. Which volume it is, is the deployment's (D-CANDYBOX-2).
 #MountPoint: {
 	path!:    schema.#GuestPath
 	lease:    *"exclusive" | schema.#LeaseModeWord // D-CANDYBOX-2: one writer unless the box declares concurrent writers safe
