@@ -32,7 +32,7 @@ func candy(at string, body map[string]any) []string {
 		substance = substance || field != "description" && field != "step" && field != "on"
 	}
 	if !substance {
-		broken = append(broken, at+"has no substance: it needs content, `from`, `require` or an inner candy (D-VAL-8)")
+		broken = append(broken, at+"has no substance: it needs content, `from`, `require` or an inner candy (D-CANDYBOX-3)")
 	}
 	broken = append(broken, variables(at, body)...)
 	for _, field := range slices.Sorted(maps.Keys(body)) {
@@ -103,7 +103,7 @@ func paths(at, key string, content map[string]any, v variablesOf) []string {
 	check := func(field, text string, isPath bool) {
 		for _, found := range variable.FindAllStringSubmatch(text, -1) {
 			if _, known := v.of(found[1], key); !known {
-				broken = append(broken, fmt.Sprintf("%s%s: %s names the variable %s, which is no `var` of the candy and none charly supplies (D-VAL-26)", at, field, text, found[1]))
+				broken = append(broken, fmt.Sprintf("%s%s: %s names the variable %s, which is no `var` of the candy and none charly supplies (D-CANDYBOX-3)", at, field, text, found[1]))
 				return
 			}
 		}
@@ -113,7 +113,7 @@ func paths(at, key string, content map[string]any, v variablesOf) []string {
 		// A path that does not start with `/` starts with a variable, whose value does (D-CANDYBOX-3).
 		first := variable.FindStringSubmatch(text)
 		if first == nil || !strings.HasPrefix(text, first[0]) {
-			broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute (D-VAL-26)", at, field, text))
+			broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute (D-CANDYBOX-3)", at, field, text))
 			return
 		}
 		values, _ := v.of(first[1], key)
@@ -123,7 +123,7 @@ func paths(at, key string, content map[string]any, v variablesOf) []string {
 				if has.key != "" {
 					where = " under os_override." + has.key
 				}
-				broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute: %s is %q%s (D-VAL-26)", at, field, text, first[1], has.text, where))
+				broken = append(broken, fmt.Sprintf("%s%s: %s is not absolute: %s is %q%s (D-CANDYBOX-3)", at, field, text, first[1], has.text, where))
 			}
 		}
 	}

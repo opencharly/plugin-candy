@@ -56,7 +56,7 @@ func (w *writer) write(ctx context.Context, ir []spec.Action) error {
 	case started && len(w.initStart) > 0:
 		w.line("ENTRYPOINT", w.initStart)
 	}
-	w.as(cmp.Or(w.user, root)) // the workload of a box runs as the box's user (D-HW-10)
+	w.as(cmp.Or(w.user, root)) // the workload of a box runs as the box's user (D-CANDYBOX-5)
 	return nil
 }
 
@@ -205,7 +205,7 @@ func (w *writer) file(ctx context.Context, action spec.Action) error {
 	if f.Scope != "" {
 		scope = f.Scope
 	}
-	owner, above := root, root // whose the file is, and whose each directory that is created for it (D-IR-8)
+	owner, above := root, root // whose the file is, and whose each directory that is created for it
 	switch {
 	case f.Owner != "":
 		owner = f.Owner
@@ -303,7 +303,7 @@ func (w *writer) keep(data []byte, mode string) (string, error) {
 
 func (w *writer) boxUser() (string, error) {
 	if w.user == "" {
-		return "", callerror.Errorf("invalid", "the scope `user` needs the box's user, and its `os` names no `base_user` (D-IR-8)")
+		return "", callerror.Errorf("invalid", "the scope `user` needs the box's user, and its `os` names no `base_user` (D-CANDYBOX-5)")
 	}
 	return w.user, nil
 }
@@ -373,7 +373,7 @@ func (w *writer) command(action spec.Action) error {
 	}
 	account := root
 	switch {
-	case c.Run_as != "": // it goes before the scope (D-IR-8)
+	case c.Run_as != "": // it goes before the scope
 		account = c.Run_as
 	case action["scope"] == "user":
 		var err error
