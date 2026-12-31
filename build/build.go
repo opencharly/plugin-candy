@@ -16,7 +16,7 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// Core is what a build asks core for (D-PROTO-13).
+// Core is what a build asks core for (D-CANDYBOX-4).
 type Core interface {
 	Get(context.Context, spec.StoreKeyWire) (spec.StoreValueWire, error)
 	Put(context.Context, spec.PutInputWire) (spec.PutOutput, error)
@@ -89,7 +89,7 @@ func image(ctx context.Context, core Core, in spec.BuildInput) (made spec.WireAr
 	return spec.WireArtifactRef{Form: in.Form, Digest: put.Digest}, nil
 }
 
-// placeOf asks core for the directories a build runs in: a plugin has an empty environment (D-PROTO-2, D-PROTO-24).
+// placeOf asks core for the directories a build runs in: a plugin has an empty environment (D-CANDYBOX-4).
 func placeOf(ctx context.Context, core Core) (buildkitdrive.Place, error) {
 	var place buildkitdrive.Place
 	for path, to := range map[spec.HostPath]*string{"~/": &place.Home, "$CHARLY_CACHE_HOME": &place.Cache, "$CHARLY_RUNTIME_DIR": &place.Runtime} {

@@ -178,7 +178,7 @@ func (w *writer) repository(ctx context.Context, action spec.Action) error {
 	return nil
 }
 
-// fileAction is an action `file`: exactly one of its effects is set (D-IR-4, D-IR-9).
+// fileAction is an action `file`: exactly one of its effects is set.
 type fileAction struct {
 	Path     string
 	Content  *string

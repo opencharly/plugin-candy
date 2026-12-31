@@ -33,7 +33,7 @@ func layoutOf(t *testing.T, config string) string {
 	return dir
 }
 
-// TestAnImageHasTheLabelsOfItsBoxAlone: those of the image it starts from say what that one is (D-CANDY-8). Every other
+// TestAnImageHasTheLabelsOfItsBoxAlone: those of the image it starts from say what that one is (D-CANDYBOX-4). Every other
 // thing the image says stays, and every blob is what its name says.
 func TestAnImageHasTheLabelsOfItsBoxAlone(t *testing.T) {
 	labels := spec.Labels{Box: "web", Os: "debian", Rev: "0123456789012345678901234567890123456789"}

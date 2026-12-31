@@ -1,5 +1,5 @@
-// The kind `candy`: the body of a candy and of a box, which is a candy with `from:` (D-CANDY-1). What another
-// module uses too is spec's; the rest is defined here (D-SCH-11).
+// The kind `candy`: the body of a candy and of a box, which is a candy with `from:` (D-CANDYBOX-1). What another
+// module uses too is spec's; the rest is defined here.
 
 package schema
 
@@ -7,7 +7,7 @@ import "list"
 import "github.com/opencharly/spec/schema"
 
 // #Candy — a candy, or a box when it says what it starts from. It is closed: a runtime setting or an unknown
-// field is an error (D-HW-5, D-SCH-5).
+// field is an error (D-CANDYBOX-1).
 #Candy: {
 	#CandyFields...
 	from?: schema.#Ref @ref(source, box, pod, vm)
@@ -15,7 +15,7 @@ import "github.com/opencharly/spec/schema"
 	[schema.#InnerCandyName]: #InnerCandy
 }
 
-// #InnerCandy — a candy inside a candy. It has no `from`: an inner candy never starts a stack (D-CANDY-2).
+// #InnerCandy — a candy inside a candy. It has no `from`: an inner candy never starts a stack (D-CANDYBOX-1).
 #InnerCandy: {
 	#CandyFields...
 	[schema.#InnerCandyName]: #InnerCandy
@@ -52,7 +52,7 @@ _platformWord: [for w, _ in _platform {w}]
 
 #ImageTag: =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
 
-// D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+// D-CANDYBOX-2: a candy's parameter is a bounded choice, so its entry carries `one_of`.
 #CandyNeed:          {schema.#Need..., parameter?: {[schema.#Name]: #CandyParameterNeed}}
 #CandyUse:           {schema.#Use..., parameter?: {[schema.#Name]: #CandyParameterUse}}
 #CandyParameterNeed: {schema.#ParameterNeed..., one_of!: schema.#TextSet}
