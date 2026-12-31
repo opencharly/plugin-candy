@@ -4,7 +4,7 @@ import "github.com/opencharly/spec/schema"
 
 // #Content — what a candy installs; an `os_override` overrides the same shape.
 #Content: {
-	package?:      schema.#PackageSet                 // D-CANDY-2: names, never a map
+	package?:      schema.#PackageSet                 // D-CANDYBOX-2: names, never a map
 	_packageName: {for i, e in *package | [] {if (e & string) != _|_ {(e): i}, if (e & string) == _|_ {(e.name): i}}} // each name once
 	package_repo?: {[schema.#Name]: schema.#PackageRepo}
 	file?:         {[schema.#AbsPath]: schema.#File}
@@ -21,9 +21,9 @@ import "github.com/opencharly/spec/schema"
 // writes it, and how its volume is filled. Which volume it is, is the deployment's (D-CANDYBOX-2).
 #MountPoint: {
 	path!:    schema.#GuestPath
-	lease:    *"exclusive" | schema.#LeaseModeWord // D-VOL-6: one writer unless the box declares concurrent writers safe
+	lease:    *"exclusive" | schema.#LeaseModeWord // D-CANDYBOX-2: one writer unless the box declares concurrent writers safe
 	writable: *true | bool
-	pull?:    [...schema.#Pull]                    // D-PULL-1
+	pull?:    [...schema.#Pull]                    // D-CANDYBOX-2
 }
 
 // #Export — a file of the box that a host may take.

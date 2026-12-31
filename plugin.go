@@ -1,4 +1,4 @@
-// Package candy serves the kind `candy` and the command `charly candy` (D-CANDYBOX-1).
+// Package candy serves the kind `candy` and the command `charly candy` (D-CANDYBOX-1, D-CANDYBOX-7).
 package candy
 
 import (

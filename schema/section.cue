@@ -11,6 +11,6 @@ import "github.com/opencharly/spec/schema"
 	daemon?:                   schema.#Opaque         // S10: the build daemon's own settings
 }
 
-// _buildCache — `ci` is the CI runner's own cache .
+// _buildCache — `ci` is the CI runner's own cache.
 _buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(candy)
 _buildCacheWord: [for w, _ in _buildCache {w}]
